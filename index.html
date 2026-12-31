@@ -161,7 +161,7 @@
     <div class="panel">
       <div class="panel-header">
         <div class="panel-title" id="char-select-title">♟️ 選擇出戰角色</div>
-        <button class="cyber-btn secondary" onclick="UI.showScreen('screen-mode')">返回</button>
+        <button class="cyber-btn secondary" onclick="UI.backFromCharSelect()">返回</button>
       </div>
       <div class="panel-body">
         <div class="char-grid" id="char-select-grid"></div>
@@ -231,6 +231,7 @@
               <button class="cyber-btn secondary" style="padding:5px 10px; font-size:12px;" onclick="MultiplayerManager.addBot('rat')">🐭 +老鼠</button>
               <button class="cyber-btn secondary" style="padding:5px 10px; font-size:12px;" onclick="MultiplayerManager.addBot('yakiniku')">🥩 +燒肉</button>
               <button class="cyber-btn secondary" style="padding:5px 10px; font-size:12px;" onclick="MultiplayerManager.addBot('pasta')">🍝 +意粉</button>
+              <button class="cyber-btn secondary" style="padding:5px 10px; font-size:12px;" onclick="MultiplayerManager.addBot('hypnos')">🪽 +修普諾斯</button>
               <button class="cyber-btn secondary" style="padding:5px 10px; font-size:12px;" onclick="MultiplayerManager.removeLastBot()">➖ 移除</button>
             </div>
           </div>
@@ -362,7 +363,7 @@
   <div id="battle-hud">
     <div class="hud-top">
       <div class="hud-top-left">
-        <div class="hud-pill">
+        <div class="hud-pill" id="hud-info-pill">
           <span id="hud-mode-label">1v1 單挑</span>
           <span style="color:var(--text-dim)">|</span>
           <span id="hud-form-label" style="color:var(--neon-green)">中國象棋·車</span>
@@ -372,19 +373,23 @@
         <div id="minimap-wrap"><canvas id="minimap-canvas" width="140" height="140"></canvas></div>
       </div>
 
-      <!-- 占點模式頂部中央計時器與積分榜 -->
+      <!-- 占點 / 陣營模式頂部中央計時器與紅藍比分 -->
       <div id="capture-hud-center">
-        <div class="cap-timer-box" id="cap-timer-box">10:00</div>
+        <div class="cap-top-row">
+          <span class="cap-score-pill team-blue cap-side-score" id="cap-team-blue" style="display:none;"></span>
+          <div class="cap-timer-box" id="cap-timer-box">10:00</div>
+          <span class="cap-score-pill team-red cap-side-score" id="cap-team-red" style="display:none;"></span>
+        </div>
         <div class="cap-overtime-banner" id="cap-overtime-banner">🔥 加時賽：積分×2 · 冷卻×50%</div>
         <div class="cap-scoreboard" id="cap-scoreboard"></div>
       </div>
 
       <div class="hud-top-right">
-        <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
-          <button class="cyber-btn secondary" id="btn-roster" onclick="HUD.toggleRoster()">📋 戰績(Tab)</button>
+        <div class="hud-top-actions" style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+          <button class="cyber-btn secondary" id="btn-roster" onclick="HUD.toggleRoster()">📋 戰績<span class="pc-only">(Tab)</span></button>
           <button class="cyber-btn secondary" id="btn-switch-target" style="display:none;" onclick="Game.cycleTarget()">🎯 切目標</button>
-          <button class="cyber-btn secondary" onclick="UI.requestLandscapeFullscreen()" title="全螢幕橫屏">⛶</button>
-          <button class="cyber-btn secondary" onclick="Game.exitToLobby()">返回大廳</button>
+          <button class="cyber-btn secondary" id="btn-hud-fullscreen" onclick="UI.requestLandscapeFullscreen()" title="全螢幕橫屏">⛶</button>
+          <button class="cyber-btn secondary" id="btn-hud-exit" onclick="Game.exitToLobby()">返回大廳</button>
         </div>
 
         <div id="practice-panel">
@@ -393,6 +398,7 @@
             <span id="prac-arrow">▼</span>
           </div>
           <div class="practice-body" id="prac-body">
+            <div class="prac-char-row" id="prac-char-row"></div>
             <button class="prac-btn" onclick="Practice.resetAll()">
               <span>重置假人與冷卻</span><span>↻</span>
             </button>
@@ -440,7 +446,11 @@
     <div class="roster-box">
       <div class="roster-head">
         <div class="roster-title">📋 局內戰績與魂選列表</div>
-        <button class="cyber-btn secondary" style="padding:5px 12px;" onclick="HUD.setRosterVisible(false)">關閉</button>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button class="cyber-btn secondary" style="padding:5px 10px; font-size:12px;" onclick="UI.requestLandscapeFullscreen()" title="全螢幕橫屏">⛶</button>
+          <button class="cyber-btn secondary" style="padding:5px 10px; font-size:12px;" onclick="HUD.setRosterVisible(false); Game.exitToLobby()">返回大廳</button>
+          <button class="cyber-btn secondary" style="padding:5px 12px; font-size:12px;" onclick="HUD.setRosterVisible(false)">關閉</button>
+        </div>
       </div>
       <div class="roster-list" id="roster-list"></div>
     </div>

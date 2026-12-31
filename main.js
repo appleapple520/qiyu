@@ -197,6 +197,36 @@ const CHARACTERS = [
         ]
       }
     ]
+  },
+  {
+    id: 'hypnos',
+    name: '修普諾斯',
+    avatar: '🪽',
+    role: '催眠控場 / 爆發續航',
+    hp: 1000,
+    unlocked: true,
+    passiveShort: '被動【睡神之翼】：頭頂兩側擁有一對白色羽毛小翅膀；置身於自己的催眠霧中會自動隱身，叫醒昏睡敵人的一擊造成雙倍傷害。',
+    summary: '掌管睡眠與夢境的修普諾斯：可在腳下釋放 8s 紫色催眠霧隱身並令敵人昏睡 3s（驚醒那下雙倍傷害）；開啟「網癮少年」通宵爆發但會自扣血並觸發防沉迷；危急時呼叫諾登躺懷無敵回血；並以 4 連發魂之巨矢進行遠程收割。',
+    switchSkill: {
+      name: '魂之巨矢連射',
+      shortLabel: '魂之巨矢',
+      key: 'C',
+      icon: '🔮',
+      cd: 2,
+      desc: '朝鎖定目標或面朝方向連續發射 4 發非必中魂球，每發造成 100 傷害。冷卻 2s。'
+    },
+    forms: [
+      {
+        id: 0,
+        name: '修普諾斯·眠神',
+        shortName: '修普諾斯',
+        skills: [
+          { name: '催眠霧', key: 'Q', icon: '🌫️', cd: 15, desc: '在腳下釋放持續 8s 的紫色霧氣，自己在霧內會隱身；敵人在霧內待滿 1s 會昏睡 3s（頭頂飄起 Zzz，無法移動與放技能），受擊立刻醒來且該次攻擊傷害×2。冷卻 15s。' },
+          { name: '網癮少年', key: 'E', icon: '🎮', cd: 30, desc: '進入 6s「通宵開黑」：傷害×1.8、除 2 技能外其餘技能新進冷卻×0.5、移速×1.3，但每秒自扣 75 血；結束後立刻進入 2s「防沉迷」（無法放技能、移速×0.65）。冷卻 30s。' },
+          { name: '呼叫諾登', key: 'R', icon: '💖', cd: 20, desc: '呼叫諾登並躺在她懷裡回血（期間不受傷害），回復量隨使用次數遞減（500 / 400 / 300 / 200 / 100）。冷卻 20s。' }
+        ]
+      }
+    ]
   }
 ];
 
@@ -703,6 +733,7 @@ const World = {
     this.frogs = [];
     if (typeof ResourceNodes !== 'undefined') ResourceNodes.clear();
     if (typeof Structures !== 'undefined') Structures.clear();
+    if (typeof HypnosFogs !== 'undefined') HypnosFogs.clear();
     if (this.lockRing) this.lockRing.visible = false;
   }
 };
@@ -999,6 +1030,83 @@ const ModelFactory = {
     return g;
   },
 
+  createHypnosModel(isAlly) {
+    const g = new THREE.Group();
+    const robeMat = new THREE.MeshStandardMaterial({ color: isAlly ? 0x3b2868 : 0x521d5e, emissive: isAlly ? 0x160c30 : 0x24082c, roughness: 0.42, metalness: 0.25 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0xd1b3ff, emissive: 0x3a2066, metalness: 0.45, roughness: 0.3 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xfff0e6, roughness: 0.45 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: 0x221b38, roughness: 0.5 });
+    const wingMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x445577, roughness: 0.28, metalness: 0.1 });
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xce93d8 });
+
+    // 斗篷長袍身軀
+    const cloak = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.92, 1.35, 18), robeMat);
+    cloak.position.y = 0.72;
+    g.add(cloak);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.09, 8, 20), trimMat);
+    collar.rotation.x = Math.PI / 2;
+    collar.position.y = 1.32;
+    g.add(collar);
+
+    // 頭部與深紫短髮
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.44, 16, 14), skinMat);
+    head.position.set(0, 1.78, 0);
+    g.add(head);
+    const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.46, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
+    hairCap.position.set(0, 1.82, -0.02);
+    g.add(hairCap);
+    [-0.15, 0.15].forEach(ex => {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), eyeMat);
+      eye.position.set(ex, 1.78, 0.39);
+      g.add(eye);
+    });
+
+    // 頭部兩側白色羽毛小翅膀（每側三片層疊白羽）
+    const leftWing = new THREE.Group();
+    const rightWing = new THREE.Group();
+    [-1, 1].forEach(side => {
+      const wGroup = side < 0 ? leftWing : rightWing;
+      wGroup.position.set(side * 0.44, 1.86, -0.02);
+      const feathers = [
+        { len: 0.62, wid: 0.18, y: 0.14, z: -0.06, rz: side * 0.52, ry: -side * 0.25 },
+        { len: 0.50, wid: 0.15, y: 0.02, z: -0.10, rz: side * 0.26, ry: -side * 0.30 },
+        { len: 0.38, wid: 0.13, y: -0.10, z: -0.12, rz: side * 0.02, ry: -side * 0.34 }
+      ];
+      feathers.forEach(f => {
+        const blade = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), wingMat);
+        blade.scale.set(f.len, f.wid, 0.06);
+        blade.position.set(side * (f.len * 0.45), f.y, f.z);
+        blade.rotation.z = f.rz;
+        blade.rotation.y = f.ry;
+        wGroup.add(blade);
+      });
+      g.add(wGroup);
+    });
+    g.userData.leftWing = leftWing;
+    g.userData.rightWing = rightWing;
+    return g;
+  },
+
+  createNuodengMesh() {
+    const g = new THREE.Group();
+    const frame = new THREE.Mesh(
+      new THREE.RingGeometry(1.55, 1.85, 32),
+      new THREE.MeshBasicMaterial({ color: 0xff80ab, side: THREE.DoubleSide, transparent: true, opacity: 0.72 })
+    );
+    frame.rotation.x = -Math.PI / 2;
+    frame.position.y = 0.12;
+    g.add(frame);
+    const halo = new THREE.Mesh(
+      new THREE.SphereGeometry(1.9, 20, 14),
+      new THREE.MeshBasicMaterial({ color: 0xffb6c1, transparent: true, opacity: 0.18, wireframe: true })
+    );
+    halo.position.y = 1.4;
+    g.add(halo);
+    g.userData.halo = halo;
+    g.visible = false;
+    return g;
+  },
+
   createGundamMesh() {
     const g = new THREE.Group();
     const white = new THREE.MeshStandardMaterial({ color: 0xf0f6ff, metalness: 0.5, roughness: 0.25 });
@@ -1184,6 +1292,92 @@ const ResourceNodes = {
           if (n.tagEl && n.tagEl.parentNode) n.tagEl.parentNode.removeChild(n.tagEl);
           this.nodes.splice(i, 1);
           break;
+        }
+      }
+    }
+  }
+};
+
+/* 修普諾斯 1 技能「催眠霧」場地管理器（持續 8s，自身在內隱身，敵人待滿 1s 昏睡 3s） */
+const HypnosFogs = {
+  list: [],
+  clear() {
+    this.list.forEach(f => World.scene.remove(f.group));
+    this.list = [];
+  },
+  spawn(owner, pos, visualOnly = false) {
+    const radius = 6.5;
+    const group = new THREE.Group();
+    group.position.set(pos.x, 0.08, pos.z);
+    const baseDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(radius, 36),
+      new THREE.MeshBasicMaterial({ color: 0x7b1fa2, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false })
+    );
+    baseDisc.rotation.x = -Math.PI / 2;
+    const outerRing = new THREE.Mesh(
+      new THREE.RingGeometry(radius - 0.3, radius, 36),
+      new THREE.MeshBasicMaterial({ color: 0xe040fb, transparent: true, opacity: 0.78, side: THREE.DoubleSide })
+    );
+    outerRing.rotation.x = -Math.PI / 2;
+    outerRing.position.y = 0.03;
+    const mistDome = new THREE.Mesh(
+      new THREE.CylinderGeometry(radius * 0.92, radius, 2.2, 24, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xba68c8, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })
+    );
+    mistDome.position.y = 1.1;
+    group.add(baseDisc, outerRing, mistDome);
+    World.scene.add(group);
+    this.list.push({ owner, pos: pos.clone(), radius, life: 8.0, maxLife: 8.0, visualOnly, group, baseDisc, outerRing, mistDome, stayMap: new Map(), sleptIds: new Set() });
+  },
+  update(dt) {
+    for (const u of Game.units) u.inHypnosFogStealth = false;
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      const f = this.list[i];
+      f.life -= dt;
+      if (f.life <= 0) {
+        World.scene.remove(f.group);
+        this.list.splice(i, 1);
+        continue;
+      }
+      f.mistDome.rotation.y += dt * 0.45;
+      const fade = Math.min(1, f.life / 1.0);
+      f.baseDisc.material.opacity = 0.34 * fade;
+      f.outerRing.material.opacity = 0.78 * fade;
+      f.mistDome.material.opacity = 0.16 * fade;
+
+      // 施法者自己站在自己的催眠霧內會隱身
+      if (f.owner && f.owner.alive && !f.owner.isCatAttached) {
+        const dOwner = Math.hypot(f.owner.root.position.x - f.pos.x, f.owner.root.position.z - f.pos.z);
+        if (dOwner <= f.radius) f.owner.inHypnosFogStealth = true;
+      }
+
+      if (f.visualOnly || (f.owner && f.owner.isRemote)) continue;
+      // 敵人在霧氣裡待夠 1 秒 → 昏睡 3 秒（同一團催眠霧對同一目標只生效一次，醒來後仍在霧內不再昏睡）
+      for (const u of Game.units) {
+        if (!Game.isHostile(f.owner, u) || !u.alive || u.isCatAttached || f.sleptIds.has(u.id)) {
+          f.stayMap.delete(u.id);
+          continue;
+        }
+        const d = Math.hypot(u.root.position.x - f.pos.x, u.root.position.z - f.pos.z);
+        if (d <= f.radius) {
+          if (u.hypnosSleepTimer > 0) {
+            f.stayMap.set(u.id, 0);
+          } else {
+            const acc = (f.stayMap.get(u.id) || 0) + dt;
+            if (acc >= 1.0) {
+              f.stayMap.set(u.id, 0);
+              f.sleptIds.add(u.id);
+              if (Game.isOnline && u.isRemote) {
+                MultiplayerManager.sendEvent({ kind: 'hypnos_sleep', targetId: u.id, dur: 3.0 });
+              } else {
+                u.applyHypnosSleep(3.0, f.owner);
+              }
+            } else {
+              f.stayMap.set(u.id, acc);
+            }
+          }
+        } else {
+          f.stayMap.delete(u.id);
         }
       }
     }
@@ -1445,7 +1639,23 @@ class Unit {
     this.uma2HpBonus = 0;
     this.uma2SpdMult = 1.0;
 
-    // 通用狀態：意粉纏繞 + 新超載點效果
+    // 修普諾斯專屬狀態（通宵開黑、防沉迷、呼叫諾登、魂之巨矢連射、催眠霧隱身）
+    this.allNighterTimer = 0;
+    this.allNighterTick = 1.0;
+    this.antiAddictionTimer = 0;
+    this.nuodengTimer = 0;
+    this.nuodengDuration = 2.5;
+    this.nuodengUses = 0;
+    this.nuodengHealRemaining = 0;
+    this.nuodengHealRate = 0;
+    this.soulArrowShotsLeft = 0;
+    this.soulArrowTick = 0;
+    this.soulArrowDir = null;
+    this.inHypnosFogStealth = false;
+
+    // 通用狀態：催眠昏睡、意粉纏繞 + 新超載點效果
+    this.hypnosSleepTimer = 0;
+    this.hypnosZzzTick = 0;
     this.pastaWrapTimer = 0;
     this.pastaWrapTick = 1.0;
     this.pastaWrapAttacker = null;
@@ -1543,6 +1753,15 @@ class Unit {
     } else if (this.charId === 'pasta') {
       this.models = [ModelFactory.createPastaModel(isBlueStyle)];
       this.root.add(this.models[0]);
+    } else if (this.charId === 'hypnos') {
+      this.models = [ModelFactory.createHypnosModel(isBlueStyle)];
+      this.root.add(this.models[0]);
+      this.nuodengMesh = ModelFactory.createNuodengMesh();
+      this.root.add(this.nuodengMesh);
+      this.nuodengEl = document.createElement('div');
+      this.nuodengEl.className = 'nuodeng-card';
+      this.nuodengEl.innerHTML = `<img src="./pp/nuodeng.jpg" alt="諾登" /><div class="nuodeng-label">💖 諾登守護中</div>`;
+      document.getElementById('world-overlay').appendChild(this.nuodengEl);
     } else {
       this.shogiNormalModel = ModelFactory.createShogiPiece(false);
       this.shogiPromotedModel = ModelFactory.createShogiPiece(true);
@@ -1664,7 +1883,24 @@ class Unit {
     } else if (this.charId === 'pasta') {
       if (this.uma2Timer > 0) m *= (this.uma2AtkMult || 1.0);
     }
+    if (this.allNighterTimer > 0) m *= 1.8;
     return m;
+  }
+
+  applyHypnosSleep(dur = 3.0, attacker = null) {
+    if (!this.alive || this.isCatAttached) return;
+    if (this.isImmuneToControlAndSlow()) {
+      HUD.spawnPopup(this.root.position, '🤖 免疫催眠!', '#40c4ff');
+      return;
+    }
+    if (this.tryBlockWithShield()) return;
+    this.hypnosSleepTimer = Math.max(this.hypnosSleepTimer, dur);
+    this.hypnosZzzTick = 0.25;
+    this.castLockTimer = 0;
+    this.dashTimer = 0;
+    this.sonicActive = false;
+    Sound.play('ice');
+    HUD.spawnPopup(this.root.position, `💤 昏睡 ${dur}s!`, '#e1bee7');
   }
 
   exitGundam(reason = '高達退出') {
@@ -1706,6 +1942,8 @@ class Unit {
       if (this.gundamTimer > 0 && this.gundamHp > 0) mult *= 0.85;
       if (this.uma2Timer > 0) mult *= (this.uma2SpdMult || 1.0);
     }
+    if (this.allNighterTimer > 0) mult *= 1.3;
+    if (this.antiAddictionTimer > 0) mult *= 0.65;
     return BASE_SPEED * mult;
   }
 
@@ -1861,7 +2099,7 @@ class Unit {
   }
 
   tryBlockWithShield() {
-    if (this.isCatAttached || this.invulnTimer > 0) return true;
+    if (this.isCatAttached || this.invulnTimer > 0 || this.nuodengTimer > 0) return true;
     if (this.shieldTimer > 0) {
       this.shieldTimer = 0;
       Sound.play('block');
@@ -1873,6 +2111,10 @@ class Unit {
 
   takeDamage(amount, isSelfDamage = false, customLabel = null, attacker = null, preserveOneHp = false) {
     if (!this.alive || this.isCatAttached) return false;
+    if (!isSelfDamage && this.nuodengTimer > 0) {
+      HUD.spawnPopup(this.root.position, '💖 諾登守護!', '#ff80ab');
+      return false;
+    }
     if (attacker && attacker !== this) this.lastAttacker = attacker;
 
     // 超載效果：下一發對敵攻擊傷害×2
@@ -1898,7 +2140,7 @@ class Unit {
       return true;
     }
 
-    // 被攻擊立刻解除睡眠
+    // 被攻擊立刻解除主動睡覺
     if (!isSelfDamage && this.isSleeping) {
       this.wakeUp('驚醒!');
     }
@@ -1914,6 +2156,13 @@ class Unit {
     }
 
     if (!isSelfDamage && this.tryBlockWithShield()) return false;
+
+    // 催眠霧昏睡中受擊：立刻驚醒且叫醒的那一下傷害×2
+    if (!isSelfDamage && this.hypnosSleepTimer > 0 && effAmount > 0) {
+      this.hypnosSleepTimer = 0;
+      effAmount *= 2;
+      customLabel = `💤驚醒雙倍 -${Math.round(effAmount * this.damageTakenMult)}`;
+    }
 
     let scaledAmt = isSelfDamage ? effAmount : effAmount * this.damageTakenMult;
     // 超載效果：下一次受到的傷害×0.1
@@ -2046,6 +2295,11 @@ class Unit {
           this.umaPrepTimer = 0;
           this.umaSprintTimer = 0;
           this.pastaWrapTimer = 0;
+          this.hypnosSleepTimer = 0;
+          this.allNighterTimer = 0;
+          this.antiAddictionTimer = 0;
+          this.nuodengTimer = 0;
+          this.soulArrowShotsLeft = 0;
           this.exitGundam(null);
           this.invulnTimer = 1.5;
           // 每次復活挑選不同且遠離敵人的安全隨機復活點，防止被堵復活點
@@ -2091,6 +2345,10 @@ class Unit {
         this.root.rotation.y += diff * Math.min(1, dt * 14);
         this.facing.set(Math.sin(this.root.rotation.y), 0, Math.cos(this.root.rotation.y)).normalize();
       }
+      if (this.nuodengTimer > 0) this.nuodengTimer = Math.max(0, this.nuodengTimer - dt);
+      if (this.hypnosSleepTimer > 0) this.hypnosSleepTimer = Math.max(0, this.hypnosSleepTimer - dt);
+      if (this.allNighterTimer > 0) this.allNighterTimer = Math.max(0, this.allNighterTimer - dt);
+      if (this.antiAddictionTimer > 0) this.antiAddictionTimer = Math.max(0, this.antiAddictionTimer - dt);
     } else {
       // 修復雙充能 Bug：以充能數 < 最大充能數為不變量驅動冷卻，絕不會卡在 x0 且不進冷卻
       for (let f = 0; f < 3; f++) {
@@ -2345,6 +2603,52 @@ class Unit {
         }
       }
 
+      // 修普諾斯專屬更新：催眠霧隱身、網癮少年（通宵開黑6s自傷75/s → 防沉迷2s）、呼叫諾登回血無敵、魂之巨矢4連射
+      if (this.charId === 'hypnos') {
+        this.isStealthed = !!this.inHypnosFogStealth && this.nuodengTimer <= 0;
+        if (this.allNighterTimer > 0) {
+          this.allNighterTimer -= dt;
+          this.allNighterTick -= dt;
+          if (this.allNighterTick <= 0 && this.alive) {
+            this.allNighterTick += 1.0;
+            this.takeDamage(75, true, '🎮熬夜 -75', this);
+          }
+          if (this.allNighterTimer <= 0 && this.alive) {
+            this.allNighterTimer = 0;
+            this.antiAddictionTimer = 2.0;
+            HUD.spawnPopup(this.root.position, '⛔ 防沉迷 2s (禁技能/速×0.65)', '#b0bec5');
+          }
+        } else if (this.antiAddictionTimer > 0) {
+          this.antiAddictionTimer = Math.max(0, this.antiAddictionTimer - dt);
+        }
+        if (this.nuodengTimer > 0) {
+          this.nuodengTimer = Math.max(0, this.nuodengTimer - dt);
+          if (this.nuodengHealRemaining > 0 && this.alive) {
+            const stepHeal = Math.min(this.nuodengHealRemaining, this.nuodengHealRate * dt);
+            this.nuodengHealRemaining -= stepHeal;
+            this.hp = Math.min(this.maxHp, this.hp + stepHeal);
+          }
+        }
+        if (this.soulArrowShotsLeft > 0 && this.alive && this.hypnosSleepTimer <= 0 && this.stunTimer <= 0 && this.nuodengTimer <= 0) {
+          this.soulArrowTick -= dt;
+          if (this.soulArrowTick <= 0) {
+            this.soulArrowTick += 0.11;
+            this.soulArrowShotsLeft--;
+            Skills.fireSingleSoulArrow(this, this.soulArrowDir || this.facing.clone());
+          }
+        }
+      }
+
+      // 通用狀態：催眠霧昏睡 3s（頭頂週期飄出 Zzz）
+      if (this.hypnosSleepTimer > 0) {
+        this.hypnosSleepTimer = Math.max(0, this.hypnosSleepTimer - dt);
+        this.hypnosZzzTick -= dt;
+        if (this.hypnosZzzTick <= 0 && this.hypnosSleepTimer > 0) {
+          this.hypnosZzzTick = 0.85;
+          HUD.spawnPopup(this.root.position, 'Zzz', '#e1bee7');
+        }
+      }
+
       // 睡覺回復：每秒回 15 血
       if (this.isSleeping && !this.isCatAttached) {
         if (this.hp < this.maxHp) {
@@ -2405,6 +2709,22 @@ class Unit {
         this.pastaTangleMesh.visible = this.pastaWrapTimer > 0;
         if (this.pastaTangleMesh.visible) this.pastaTangleMesh.rotation.y += dt * 3.5;
       }
+      if (this.charId === 'hypnos' && this.models[0]) {
+        const tWing = performance.now() * 0.005;
+        const lw = this.models[0].userData.leftWing;
+        const rw = this.models[0].userData.rightWing;
+        if (lw && rw) {
+          lw.rotation.y = Math.sin(tWing) * 0.22;
+          rw.rotation.y = -Math.sin(tWing) * 0.22;
+        }
+        const inEmbrace = this.nuodengTimer > 0;
+        if (this.nuodengMesh) {
+          this.nuodengMesh.visible = inEmbrace;
+          if (inEmbrace && this.nuodengMesh.userData.halo) {
+            this.nuodengMesh.userData.halo.rotation.y += dt * 1.6;
+          }
+        }
+      }
 
       if (!this.isDummy && this.shogiPromotedModel && this.shogiPromotedModel.visible) {
         const fr = this.shogiPromotedModel.userData.flameRing;
@@ -2431,13 +2751,18 @@ class Unit {
     const viewer = Game.player;
     if (this.isStealthed && viewer && viewer !== this && !this.isStealthRevealedFor(viewer)) {
       this.ohEl.style.opacity = '0';
+      if (this.nuodengEl) this.nuodengEl.style.display = 'none';
       return;
     }
     const gOn = this.gundamTimer > 0 && this.gundamHp > 0;
     const pos = this.root.position.clone();
     pos.y += this.isCatAttached ? 4.4 : (3.45 * this.scaleMult * (gOn ? 1.55 : 1.0));
     pos.project(World.camera);
-    if (pos.z > 1) { this.ohEl.style.opacity = '0'; return; }
+    if (pos.z > 1) {
+      this.ohEl.style.opacity = '0';
+      if (this.nuodengEl) this.nuodengEl.style.display = 'none';
+      return;
+    }
 
     this.ohEl.style.opacity = '1';
     this.ohEl.style.left = `${(pos.x * 0.5 + 0.5) * window.innerWidth}px`;
@@ -2475,6 +2800,10 @@ class Unit {
     if (this.blindTimer > 0) badges += `<span class="status-badge" style="color:#b4ff00">👁️ 致盲</span>`;
     if (this.isCatAttached) badges += `<span class="status-badge" style="color:#ff80ab">🐱 附身無敵</span>`;
     if (this.catAttachedByIds.size > 0) badges += `<span class="status-badge" style="color:#ff80ab">🐱 貓貓祝福</span>`;
+    if (this.hypnosSleepTimer > 0) badges += `<span class="zzz-float">Zzz</span><span class="status-badge" style="color:#e1bee7">💤昏睡 ${this.hypnosSleepTimer.toFixed(1)}s</span>`;
+    if (this.allNighterTimer > 0) badges += `<span class="status-badge" style="color:#00e5ff">🎮通宵 ${this.allNighterTimer.toFixed(1)}s</span>`;
+    if (this.antiAddictionTimer > 0) badges += `<span class="status-badge" style="color:#b0bec5">⛔防沉迷 ${this.antiAddictionTimer.toFixed(1)}s</span>`;
+    if (this.nuodengTimer > 0) badges += `<span class="status-badge" style="color:#ff80ab">💖諾登無敵 ${this.nuodengTimer.toFixed(1)}s</span>`;
     if (this.isSleeping) badges += `<span class="status-badge" style="color:#80d8ff">💤 睡眠中</span>`;
     if (this.stunTimer > 0) badges += `<span class="status-badge" style="color:#ffd54f">眩暈 ${this.stunTimer.toFixed(1)}s</span>`;
     if (this.shieldTimer > 0) badges += `<span class="status-badge" style="color:#ff7043">霸王護盾 ${this.shieldTimer.toFixed(1)}s</span>`;
@@ -2493,6 +2822,23 @@ class Unit {
     if (effDodge > 0) badges += `<span class="status-badge" style="color:#00e5ff">閃避 ${Math.round(effDodge * 100)}%</span>`;
     if (this.isAnyPromoted()) badges += `<span class="status-badge" style="color:#ff5252">龍王升變</span>`;
     this.ohStatuses.innerHTML = badges;
+
+    if (this.nuodengEl) {
+      if (this.nuodengTimer > 0 && this.alive) {
+        const nPos = this.root.position.clone();
+        nPos.y += 1.75 * this.scaleMult;
+        nPos.project(World.camera);
+        if (nPos.z <= 1) {
+          this.nuodengEl.style.display = 'flex';
+          this.nuodengEl.style.left = `${(nPos.x * 0.5 + 0.5) * window.innerWidth}px`;
+          this.nuodengEl.style.top = `${(-nPos.y * 0.5 + 0.5) * window.innerHeight}px`;
+        } else {
+          this.nuodengEl.style.display = 'none';
+        }
+      } else {
+        this.nuodengEl.style.display = 'none';
+      }
+    }
   }
 
   destroy() {
@@ -2501,6 +2847,7 @@ class Unit {
     this.satelliteMeshes = [];
     this.satelliteHitCds = [];
     if (this.ohEl && this.ohEl.parentNode) this.ohEl.parentNode.removeChild(this.ohEl);
+    if (this.nuodengEl && this.nuodengEl.parentNode) this.nuodengEl.parentNode.removeChild(this.nuodengEl);
   }
 }
 
@@ -2684,6 +3031,12 @@ const Practice = {
       p.shogiS1Promoted = false;
       p.shogiS2Count = 0;
       p.shogiS2Promoted = false;
+      p.nuodengUses = 0;
+      p.nuodengTimer = 0;
+      p.allNighterTimer = 0;
+      p.antiAddictionTimer = 0;
+      p.hypnosSleepTimer = 0;
+      p.sneakyUsesLeft = 3;
       p.refreshShogiModel();
       HUD.renderSkillBars();
     }
@@ -2693,8 +3046,26 @@ const Practice = {
       dummy.slow10Timer = 0;
       dummy.slow50Timer = 0;
       dummy.stunTimer = 0;
+      dummy.hypnosSleepTimer = 0;
+      dummy.pastaWrapTimer = 0;
     }
-    UI.toast('已重置假人、血量、冷卻與升變狀態');
+    UI.toast('已重置假人、血量、冷卻與技能狀態');
+  },
+
+  switchChar(charId) {
+    if (!Game.running || Game.mode !== 'practice') return;
+    const c = CHARACTERS.find(ch => ch.id === charId && ch.unlocked);
+    if (!c) return;
+    const prevAtk = this.autoAttack;
+    const prevDodge = this.autoDodge;
+    const prevMove = this.autoMove;
+    UI.selectedCharId = charId;
+    Game.startOfflineMatch('practice', 'normal');
+    this.autoAttack = prevAtk;
+    this.autoDodge = prevDodge;
+    this.autoMove = prevMove;
+    this.syncUI();
+    UI.toast(`已切換角色：${c.avatar} ${c.name}`);
   },
 
   syncUI() {
@@ -2704,6 +3075,13 @@ const Practice = {
     document.getElementById('prac-dodge-state').textContent = this.autoDodge ? '開' : '關';
     document.getElementById('prac-btn-move').classList.toggle('on', this.autoMove);
     document.getElementById('prac-move-state').textContent = this.autoMove ? '開' : '關';
+    const charRow = document.getElementById('prac-char-row');
+    if (charRow) {
+      const curId = Game.player ? Game.player.charId : UI.selectedCharId;
+      charRow.innerHTML = CHARACTERS.filter(c => c.unlocked).map(c => `
+        <button class="prac-char-btn ${c.id === curId ? 'active' : ''}" onclick="Practice.switchChar('${c.id}')">${c.avatar} ${c.name}</button>
+      `).join('');
+    }
   },
 
   update(dt, dummy) {
@@ -3337,6 +3715,7 @@ const HUD = {
 
   updateControlVisibility() {
     const showMobile = Settings.shouldShowMobileControls();
+    document.getElementById('battle-hud')?.classList.toggle('mobile-ui', showMobile);
     document.getElementById('mobile-controls').classList.toggle('visible', showMobile);
     document.getElementById('pc-skill-bar').style.display = showMobile ? 'none' : 'flex';
     document.getElementById('pc-hint').style.display = showMobile ? 'none' : 'block';
@@ -3360,6 +3739,11 @@ const HUD = {
       const dPct = Math.round(p.getEffectiveDodgeChance() * 100);
       const rateTxt = (p.uma2Timer > 0 && p.uma2Grades) ? `｜🎰評分:${p.uma2Grades}` : '';
       bar.innerHTML = `<span style="color:#ffd54f">🍝被動【難以選中】</span> 無法被鎖定技能選中 · 當前閃避 ${dPct}%${rateTxt}${p.duoBoostActive ? ' <span style="color:var(--neon-green)">｜👯雙排×1.5</span>' : ''}`;
+    } else if (p.charId === 'hypnos') {
+      const healTable = [500, 400, 300, 200, 100];
+      const nextHeal = healTable[Math.min(p.nuodengUses || 0, healTable.length - 1)];
+      const stateTxt = p.allNighterTimer > 0 ? `<span style="color:#00e5ff">🎮通宵開黑 ${p.allNighterTimer.toFixed(1)}s</span>` : (p.antiAddictionTimer > 0 ? `<span style="color:#b0bec5">⛔防沉迷 ${p.antiAddictionTimer.toFixed(1)}s</span>` : (p.nuodengTimer > 0 ? `<span style="color:#ff80ab">💖諾登懷抱無敵</span>` : '🌫️催眠霧內隱身·驚醒×2傷'));
+      bar.innerHTML = `<span style="color:#e1bee7">🪽【修普諾斯】</span> ${stateTxt} <span style="color:#ff80ab">｜下次諾登:+${nextHeal}血</span>`;
     } else {
       bar.innerHTML = `<span style="color:var(--neon-green)">♟️被動【三形態】</span> 飛車 ${p.shogiS1Count}/5 · 隕星 ${p.shogiS2Count}/3 升變龍王｜三形態獨立冷卻`;
     }
@@ -3420,6 +3804,12 @@ const HUD = {
       } else if (p.charId === 'pasta') {
         if (item.slot === 0) sub = (p.gundamTimer > 0 && p.gundamHp > 0) ? `甲:${Math.ceil(p.gundamHp)}` : '800甲/16s';
         else if (item.slot === 3) sub = (p.uma2Timer > 0 && p.uma2Grades) ? `[${p.uma2Grades}]` : '抽S~D';
+      } else if (p.charId === 'hypnos') {
+        const healTable = [500, 400, 300, 200, 100];
+        if (item.slot === 0) sub = '8s霧/隱身';
+        else if (item.slot === 1) sub = p.allNighterTimer > 0 ? '通宵中!' : (p.antiAddictionTimer > 0 ? '防沉迷' : '6s爆發');
+        else if (item.slot === 2) sub = `回${healTable[Math.min(p.nuodengUses || 0, healTable.length - 1)]}血`;
+        else if (item.slot === 3) sub = '4連發×100';
       } else if (p.form === 2 && item.slot === 0) {
         if (p.shogiS1Promoted) { label = item.promotedName; sub = '已升變'; isPromotedSlot = true; }
         else sub = `累計 ${p.shogiS1Count}/5`;
@@ -3512,7 +3902,7 @@ const HUD = {
     if (p.speedBuffTimer > 0) buffs += `<span class="buff-pill" style="color:#00e5ff">⚡ 超載加速×1.8 (${p.speedBuffTimer.toFixed(1)}s)</span>`;
     if (p.castLockTimer > 0) buffs += `<span class="buff-pill" style="color:#ffd54f">♛ 皇后支援施法中</span>`;
     document.getElementById('hud-buffs').innerHTML = buffs;
-    if (p.charId === 'yakiniku' || p.charId === 'pasta') this.updatePassiveBar();
+    if (p.charId === 'yakiniku' || p.charId === 'pasta' || p.charId === 'hypnos') this.updatePassiveBar();
 
     const lowHp = p.alive && p.hp < 300;
     document.getElementById('low-hp-vignette').classList.toggle('active', lowHp);
@@ -3670,6 +4060,7 @@ const UI = {
   },
 
   goToCharSelect() {
+    this.isPracticeSelect = false;
     const gm = GAME_MODES.find(m => m.id === this.selectedGameModeId) || GAME_MODES[0];
     const modeTitle = this.getModeDisplaySubTitle();
     const playTitle = this.selectedPlayType === 'online' ? '線上聯機' : '單機人機';
@@ -3679,7 +4070,22 @@ const UI = {
     this.showScreen('screen-char');
   },
 
+  backFromCharSelect() {
+    if (this.isPracticeSelect) {
+      this.isPracticeSelect = false;
+      this.showScreen('screen-title');
+    } else {
+      this.showScreen('screen-mode');
+    }
+  },
+
   confirmCharSelect() {
+    if (this.isPracticeSelect) {
+      this.isPracticeSelect = false;
+      this.selectedMode = 'practice';
+      Game.startOfflineMatch('practice', 'normal');
+      return;
+    }
     const isTeam = (this.selectedGameModeId === 'mode_2v2' || this.selectedGameModeId === 'custom');
     const effectiveMode = isTeam ? 'team' : (this.selectedGameModeId === 'capture' ? '1vmany' : this.selectedMode);
     if (this.selectedPlayType === 'online') {
@@ -3701,8 +4107,11 @@ const UI = {
   },
 
   openPractice() {
-    this.selectedMode = 'practice';
-    Game.startOfflineMatch('practice', 'normal');
+    this.isPracticeSelect = true;
+    document.getElementById('char-select-title').textContent = '🎯 假人練習場 · 選擇角色';
+    document.getElementById('btn-char-next').textContent = '🎯 進入假人練習場';
+    this.renderCharSelect();
+    this.showScreen('screen-char');
   },
 
   renderCharSelect() {
@@ -4060,6 +4469,12 @@ const Game = {
         : '🔥 加時賽：積分×2 · 冷卻×50%';
     }
     document.getElementById('cap-timer-box').classList.remove('overtime');
+    const blueSideEl = document.getElementById('cap-team-blue');
+    const redSideEl = document.getElementById('cap-team-red');
+    if (blueSideEl) blueSideEl.style.display = 'none';
+    if (redSideEl) redSideEl.style.display = 'none';
+    const capBoard = document.getElementById('cap-scoreboard');
+    if (capBoard) capBoard.innerHTML = '';
     document.getElementById('respawn-banner').classList.remove('show');
     document.getElementById('round-banner')?.classList.remove('show');
     if (cfg.hasCapture) ArenaEvents.initCapturePoints();
@@ -4296,6 +4711,7 @@ const Game = {
     World.overloadNodes = [];
     if (typeof Structures !== 'undefined') Structures.clear();
     if (typeof ResourceNodes !== 'undefined') ResourceNodes.clear();
+    if (typeof HypnosFogs !== 'undefined') HypnosFogs.clear();
 
     ArenaEvents.overloadTimer = 10.0;
 
@@ -4320,6 +4736,11 @@ const Game = {
       u.dashTimer = 0;
       u.blindTimer = 0;
       u.pastaWrapTimer = 0;
+      u.hypnosSleepTimer = 0;
+      u.allNighterTimer = 0;
+      u.antiAddictionTimer = 0;
+      u.nuodengTimer = 0;
+      u.soulArrowShotsLeft = 0;
       u.sonicActive = false;
       u.hunterBuffTimer = 0;
       u.hunterDebuffTimer = 0;
@@ -4469,6 +4890,9 @@ const Game = {
   },
 
   updateCaptureTimer(dt) {
+    const blueEl = document.getElementById('cap-team-blue');
+    const redEl = document.getElementById('cap-team-red');
+    const boardEl = document.getElementById('cap-scoreboard');
     if (this.isEliminationMode()) {
       if (this.roundTransitionTimer > 0) {
         this.roundTransitionTimer -= dt;
@@ -4477,11 +4901,10 @@ const Game = {
           this.startNextEliminationRound();
         }
       }
-      document.getElementById('cap-timer-box').textContent = `第 ${this.roundNum} 回合`;
-      document.getElementById('cap-scoreboard').innerHTML = `
-        <span class="cap-score-pill team-blue">🔵 藍方: ${this.teamScores.blue} / 10</span>
-        <span class="cap-score-pill team-red">🔴 紅方: ${this.teamScores.red} / 10</span>
-      `;
+      document.getElementById('cap-timer-box').textContent = `第${this.roundNum}回合`;
+      if (blueEl) { blueEl.style.display = 'inline-flex'; blueEl.textContent = `🔵 ${this.teamScores.blue}/10`; }
+      if (redEl) { redEl.style.display = 'inline-flex'; redEl.textContent = `🔴 ${this.teamScores.red}/10`; }
+      if (boardEl) boardEl.innerHTML = '';
       return;
     }
     if (!this.modeConfig || !this.modeConfig.hasCapture) return;
@@ -4515,16 +4938,19 @@ const Game = {
     document.getElementById('cap-timer-box').textContent = (this.isOvertime ? '加時 ' : '') + `${mm}:${ss}`;
 
     if (this.isTeamScoreMode()) {
-      const capTxt = this.isOvertime ? ' (無上限)' : ' / 250';
-      document.getElementById('cap-scoreboard').innerHTML = `
-        <span class="cap-score-pill team-blue">🔵 藍方: ${this.teamScores.blue}${capTxt}</span>
-        <span class="cap-score-pill team-red">🔴 紅方: ${this.teamScores.red}${capTxt}</span>
-      `;
+      const capTxt = this.isOvertime ? '' : '/250';
+      if (blueEl) { blueEl.style.display = 'inline-flex'; blueEl.textContent = `🔵 ${this.teamScores.blue}${capTxt}`; }
+      if (redEl) { redEl.style.display = 'inline-flex'; redEl.textContent = `🔴 ${this.teamScores.red}${capTxt}`; }
+      if (boardEl) boardEl.innerHTML = '';
     } else {
+      if (blueEl) blueEl.style.display = 'none';
+      if (redEl) redEl.style.display = 'none';
       const top = [...this.units].sort((a, b) => b.score - a.score);
-      document.getElementById('cap-scoreboard').innerHTML = top.map(u => `
-        <span class="cap-score-pill ${u.isPlayer ? 'me' : ''}">${u.name}: ${u.score.toFixed(1)}</span>
-      `).join('');
+      if (boardEl) {
+        boardEl.innerHTML = top.map(u => `
+          <span class="cap-score-pill ${u.isPlayer ? 'me' : ''}">${u.name}: ${u.score.toFixed(1)}</span>
+        `).join('');
+      }
     }
   },
 
@@ -4532,8 +4958,8 @@ const Game = {
     const p = this.player;
     if (!p) return;
     if (p.alive) {
-      // 魔法貓貓附身或賽馬娘不可停衝刺期間，跳過常規自由移動
-      if (!p.isCatAttached && p.stunTimer <= 0 && p.castLockTimer <= 0 && p.dashTimer <= 0 && p.umaSprintTimer <= 0) {
+      // 魔法貓貓附身、賽馬娘不可停衝刺、催眠昏睡或諾登懷抱期間，跳過常規自由移動
+      if (!p.isCatAttached && p.stunTimer <= 0 && p.hypnosSleepTimer <= 0 && p.nuodengTimer <= 0 && p.castLockTimer <= 0 && p.dashTimer <= 0 && p.umaSprintTimer <= 0) {
         const move = Input.getMoveVector();
         if (move.lengthSq() > 0.01) {
           if (p.isSleeping) p.wakeUp('起身');
@@ -4551,7 +4977,7 @@ const Game = {
 
   updateAI(dt, ai) {
     if (!ai.alive || ai.isCatAttached) return;
-    if (ai.stunTimer > 0 || ai.castLockTimer > 0 || ai.dashTimer > 0 || ai.umaSprintTimer > 0) return;
+    if (ai.stunTimer > 0 || ai.hypnosSleepTimer > 0 || ai.nuodengTimer > 0 || ai.castLockTimer > 0 || ai.dashTimer > 0 || ai.umaSprintTimer > 0) return;
 
     // 防禦性兜底：若非睡覺魂選持有者卻處於睡眠狀態，立即喚醒
     if (ai.isSleeping && !ai.hasSleepSkill) ai.wakeUp();
@@ -4753,6 +5179,13 @@ const Game = {
           else if (ai.switchCharges > 0) Skills.cast(ai, 3);
           else if (ai.charges[0][2] > 0 && enemyDist < 22) Skills.cast(ai, 2);
           else if (ai.charges[0][1] > 0 && enemyDist < 14) Skills.cast(ai, 1);
+        } else if (ai.charId === 'hypnos') {
+          if (ai.antiAddictionTimer <= 0) {
+            if (ai.charges[0][2] > 0 && ai.hp < ai.maxHp * 0.55) Skills.cast(ai, 2);
+            else if (ai.charges[0][0] > 0 && enemyDist < 8.5) Skills.cast(ai, 0);
+            else if (ai.charges[0][1] > 0 && ai.hp > 520 && enemyDist < 18) Skills.cast(ai, 1);
+            else if (ai.switchCharges > 0 && enemyDist < 24) Skills.cast(ai, 3);
+          }
         } else if (ai.form === 0) {
           if (ai.charges[0][0] > 0 && enemyDist < 18) Skills.cast(ai, 0);
           else if (ai.charges[0][1] > 0 && enemyDist < 14) Skills.cast(ai, 1);
@@ -4843,6 +5276,7 @@ const Game = {
       }
       ResourceNodes.update(dt);
       Structures.update(dt);
+      HypnosFogs.update(dt);
       SoulRuntime.update(dt);
       ArenaEvents.update(dt);
       this.updateCaptureTimer(dt);

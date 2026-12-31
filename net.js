@@ -166,7 +166,7 @@ const MultiplayerManager = {
       }
       const idx = bots.length + 1;
       const botId = 'bot_' + Date.now().toString(36).slice(-4) + '_' + idx;
-      const labelMap = { chariot: '車', rat: '老鼠', yakiniku: '燒肉', pasta: '意粉' };
+      const labelMap = { chariot: '車', rat: '老鼠', yakiniku: '燒肉', pasta: '意粉', hypnos: '修普諾斯' };
       const label = labelMap[charId] || '車';
       await this.roomRef.child(`bots/${botId}`).set({
         id: botId,
@@ -377,6 +377,10 @@ const MultiplayerManager = {
       gundamHp: Math.ceil(p.gundamHp || 0),
       uma2Grades: p.uma2Timer > 0 ? (p.uma2Grades || '') : '',
       pastaWrapUntil: p.pastaWrapTimer > 0 ? now + Math.round(p.pastaWrapTimer * 1000) : 0,
+      nuodengUntil: p.nuodengTimer > 0 ? now + Math.round(p.nuodengTimer * 1000) : 0,
+      hypnosSleepUntil: p.hypnosSleepTimer > 0 ? now + Math.round(p.hypnosSleepTimer * 1000) : 0,
+      allNighterUntil: p.allNighterTimer > 0 ? now + Math.round(p.allNighterTimer * 1000) : 0,
+      antiAddictionUntil: p.antiAddictionTimer > 0 ? now + Math.round(p.antiAddictionTimer * 1000) : 0,
       blindUntil: p.blindTimer > 0 ? now + Math.round(p.blindTimer * 1000) : 0,
       shieldUntil: p.shieldTimer > 0 ? now + Math.round(p.shieldTimer * 1000) : 0,
       stunUntil: p.stunTimer > 0 ? now + Math.round(p.stunTimer * 1000) : 0,
@@ -405,6 +409,10 @@ const MultiplayerManager = {
           gundamHp: Math.ceil(u.gundamHp || 0),
           uma2Grades: u.uma2Timer > 0 ? (u.uma2Grades || '') : '',
           pastaWrapUntil: u.pastaWrapTimer > 0 ? now + Math.round(u.pastaWrapTimer * 1000) : 0,
+          nuodengUntil: u.nuodengTimer > 0 ? now + Math.round(u.nuodengTimer * 1000) : 0,
+          hypnosSleepUntil: u.hypnosSleepTimer > 0 ? now + Math.round(u.hypnosSleepTimer * 1000) : 0,
+          allNighterUntil: u.allNighterTimer > 0 ? now + Math.round(u.allNighterTimer * 1000) : 0,
+          antiAddictionUntil: u.antiAddictionTimer > 0 ? now + Math.round(u.antiAddictionTimer * 1000) : 0,
           blindUntil: u.blindTimer > 0 ? now + Math.round(u.blindTimer * 1000) : 0,
           shieldUntil: u.shieldTimer > 0 ? now + Math.round(u.shieldTimer * 1000) : 0,
           stunUntil: u.stunTimer > 0 ? now + Math.round(u.stunTimer * 1000) : 0,
@@ -472,6 +480,12 @@ const MultiplayerManager = {
       u.uma2Grades = st.uma2Grades || '';
       u.uma2Timer = st.uma2Grades ? 1.0 : 0;
       u.pastaWrapTimer = Math.max(0, ((st.pastaWrapUntil || 0) - now) / 1000);
+      const syncNuodeng = Math.max(0, ((st.nuodengUntil || 0) - now) / 1000);
+      if (syncNuodeng > 0) u.nuodengTimer = Math.max(u.nuodengTimer, syncNuodeng);
+      else if (!st.nuodengUntil) u.nuodengTimer = 0;
+      u.hypnosSleepTimer = Math.max(0, ((st.hypnosSleepUntil || 0) - now) / 1000);
+      u.allNighterTimer = Math.max(0, ((st.allNighterUntil || 0) - now) / 1000);
+      u.antiAddictionTimer = Math.max(0, ((st.antiAddictionUntil || 0) - now) / 1000);
       u.blindTimer = Math.max(0, ((st.blindUntil || 0) - now) / 1000);
       u.shieldTimer = Math.max(0, ((st.shieldUntil || 0) - now) / 1000);
       u.stunTimer = Math.max(0, ((st.stunUntil || 0) - now) / 1000);
@@ -554,6 +568,25 @@ const MultiplayerManager = {
         me.applyPastaWrap(sender);
       }
       this.pushLocalState(true);
+    } else if (ev.kind === 'hypnos_sleep' && ev.targetId === this.playerId) {
+      if (me.isCatAttached || me.isImmuneToControlAndSlow()) return;
+      if (!me.tryBlockWithShield()) {
+        me.applyHypnosSleep(ev.dur || 3.0, sender);
+      }
+      this.pushLocalState(true);
+    } else if (ev.kind === 'vfx_hypnos_fog' && sender) {
+      Sound.play('ice');
+      if (typeof HypnosFogs !== 'undefined') HypnosFogs.spawn(sender, new THREE.Vector3(ev.x, 0, ev.z), true);
+    } else if (ev.kind === 'vfx_nuodeng') {
+      const targetUnit = ev.casterId ? Game.units.find(u => u.id === ev.casterId) : sender;
+      if (targetUnit) {
+        targetUnit.nuodengTimer = Math.max(targetUnit.nuodengTimer || 0, ev.dur || 2.5);
+        Sound.play('shield');
+        HUD.spawnPopup(targetUnit.root.position, `💖 呼叫諾登! 無敵回血`, '#ff80ab');
+      }
+    } else if (ev.kind === 'vfx_soul_arrow' && sender) {
+      Sound.play('shot');
+      Skills.spawnSoulArrowProj(sender, ev.x, ev.z, new THREE.Vector3(ev.dx, 0, ev.dz), true);
     } else if (ev.kind === 'swap') {
       if (ev.targetId === this.playerId && !me.isCatAttached) {
         me.root.position.set(ev.newX, 0, ev.newZ);

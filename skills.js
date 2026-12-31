@@ -88,6 +88,7 @@ const Skills = {
     if (unit.charId === 'rat') return [1.5, 5, 10, 3][slotIndex] ?? 3;
     if (unit.charId === 'yakiniku') return [8, 0, 15, 18][slotIndex] ?? 8;
     if (unit.charId === 'pasta') return [60, 15, 3, 10][slotIndex] ?? 10;
+    if (unit.charId === 'hypnos') return [15, 30, 20, 2][slotIndex] ?? 2;
     if (slotIndex === 3) return 5;
     return CHARACTERS[0].forms[form].skills[slotIndex].cd;
   },
@@ -96,8 +97,10 @@ const Skills = {
     if (baseCd <= 0) return 0;
     const levelMult = Math.pow(0.99, Math.max(0, (unit.level || 1) - 1));
     const otMult = Game.isOvertime ? 0.5 : 1.0;
+    // 修普諾斯「通宵開黑」期間：除 2 技能(slot 1)外其餘技能新進入冷卻時間×0.5（已進入冷卻的不受影響）
+    const allNighterMult = (unit.allNighterTimer > 0 && slotIndex !== 1) ? 0.5 : 1.0;
     const reduced = baseCd - (unit.flatCdReduce ? (unit.flatCdReduce[slotIndex] || 0) : 0);
-    return Math.max(0.3, reduced * levelMult * otMult);
+    return Math.max(0.3, reduced * levelMult * otMult * allNighterMult);
   },
 
   // 刷新所有技能冷卻（每局限定次數如老鼠陰險 3 次不刷新）
@@ -158,6 +161,18 @@ const Skills = {
 
   cast(caster, slotIndex) {
     if (!caster || !caster.alive || caster.stunTimer > 0) return false;
+    if (caster.hypnosSleepTimer > 0) {
+      if (caster.isPlayer) UI.toast('💤 你正在昏睡中，無法移動或施放技能！');
+      return false;
+    }
+    if (caster.antiAddictionTimer > 0) {
+      if (caster.isPlayer) UI.toast(`⛔ 防沉迷狀態（剩 ${caster.antiAddictionTimer.toFixed(1)}s），無法施放技能！`);
+      return false;
+    }
+    if (caster.nuodengTimer > 0) {
+      if (caster.isPlayer) UI.toast('💖 正在諾登懷中回血！');
+      return false;
+    }
     // 魔法貓貓附身期間無法攻擊與施放技能
     if (caster.isCatAttached) {
       if (caster.isPlayer) UI.toast('魔法貓貓附身中，無法施放技能！');
@@ -221,6 +236,22 @@ const Skills = {
       if (slotIndex === 0) return this.castGundam(caster);
       if (slotIndex === 1) return this.castUltraDodge(caster);
       if (slotIndex === 2) return this.castPastaWrap(caster);
+      return false;
+    }
+
+    // ---- 角色分流：修普諾斯 ----
+    if (caster.charId === 'hypnos') {
+      if (slotIndex === 3) {
+        if (caster.switchCharges <= 0) return false;
+        return this.castSoulArrowBarrage(caster);
+      }
+      if (caster.charges[0][slotIndex] <= 0) return false;
+      if (slotIndex === 0 && caster.replaceS1 === 'swap') return this.castKingRookSwap(caster, 0, 0);
+      if (slotIndex === 0 && caster.replaceS1 === 'rook') return this.castShogiRook(caster, 0, 0);
+      if (slotIndex === 2 && caster.replaceS3Dash) return this.castDash(caster, 0, 2);
+      if (slotIndex === 0) return this.castHypnosFog(caster);
+      if (slotIndex === 1) return this.castInternetAddict(caster);
+      if (slotIndex === 2) return this.castCallNuodeng(caster);
       return false;
     }
 
@@ -669,6 +700,128 @@ const Skills = {
       }
     }
     return true;
+  },
+
+  // =========================================================================
+  // 修普諾斯專屬四技能：催眠霧 / 網癮少年 / 呼叫諾登 / 魂之巨矢連射
+  // =========================================================================
+  castHypnosFog(caster) {
+    this.consumeCharge(caster, 0, 0, 15);
+    Sound.play('ice');
+    const pos = caster.root.position.clone();
+    if (typeof HypnosFogs !== 'undefined') {
+      HypnosFogs.spawn(caster, pos, false);
+    }
+    if (Game.isOnline && caster.isPlayer) {
+      MultiplayerManager.sendEvent({ kind: 'vfx_hypnos_fog', x: pos.x, z: pos.z });
+    }
+    HUD.spawnPopup(pos, '🌫️ 催眠霧 (8s)', '#ce93d8');
+    return true;
+  },
+
+  castInternetAddict(caster) {
+    this.consumeCharge(caster, 0, 1, 30);
+    caster.allNighterTimer = 6.0;
+    caster.allNighterTick = 1.0;
+    caster.antiAddictionTimer = 0;
+    Sound.play('promote');
+    World.addShake(0.35, 0.16);
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.9, 2.2, 24),
+      new THREE.MeshBasicMaterial({ color: 0x00e5ff, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(caster.root.position.x, 0.35, caster.root.position.z);
+    World.addVfx(ring, 0.45, (m, p) => { m.scale.setScalar(1 + p * 1.4); m.material.opacity = 0.9 * (1 - p); });
+    HUD.spawnPopup(caster.root.position, '🎮 通宵開黑! 傷×1.8 速×1.3 (6s)', '#00e5ff');
+    if (caster.isPlayer) HUD.updatePassiveBar();
+    return true;
+  },
+
+  castCallNuodeng(caster) {
+    this.consumeCharge(caster, 0, 2, 20);
+    const healTable = [500, 400, 300, 200, 100];
+    const totalHeal = healTable[Math.min(caster.nuodengUses || 0, healTable.length - 1)];
+    caster.nuodengUses = (caster.nuodengUses || 0) + 1;
+    caster.nuodengDuration = 2.5;
+    caster.nuodengTimer = 2.5;
+    caster.nuodengHealRemaining = totalHeal;
+    caster.nuodengHealRate = totalHeal / 2.5;
+    caster.dashTimer = 0;
+    Sound.play('shield');
+    HUD.spawnPopup(caster.root.position, `💖 呼叫諾登! 無敵回血 +${totalHeal}`, '#ff80ab');
+    if (Game.isOnline && (caster.isPlayer || caster.isOnlineBot)) {
+      MultiplayerManager.sendEvent({ kind: 'vfx_nuodeng', casterId: caster.id, dur: 2.5 });
+      MultiplayerManager.pushLocalState(true);
+    }
+    if (caster.isPlayer) { HUD.renderSkillBars(); HUD.updatePassiveBar(); }
+    return true;
+  },
+
+  castSoulArrowBarrage(caster) {
+    this.consumeCharge(caster, 0, 3, 2);
+    const target = caster.blindTimer <= 0 ? this.getTarget(caster) : null;
+    let dir = caster.facing.clone();
+    if (target) {
+      dir.subVectors(target.root.position, caster.root.position);
+      dir.y = 0;
+    }
+    if (dir.lengthSq() < 0.01) dir.set(0, 0, -1);
+    dir.normalize();
+    caster.facing.copy(dir);
+    caster.root.rotation.y = Math.atan2(dir.x, dir.z);
+    // 立即發射第 1 發，剩餘 3 發每 0.11s 連續射出
+    this.fireSingleSoulArrow(caster, dir);
+    caster.soulArrowShotsLeft = 3;
+    caster.soulArrowTick = 0.11;
+    caster.soulArrowDir = dir.clone();
+    return true;
+  },
+
+  fireSingleSoulArrow(caster, dir) {
+    Sound.play('shot');
+    const sx = caster.root.position.x + dir.x * 0.9;
+    const sz = caster.root.position.z + dir.z * 0.9;
+    if (Game.isOnline && caster.isPlayer) {
+      MultiplayerManager.sendEvent({ kind: 'vfx_soul_arrow', x: sx, z: sz, dx: dir.x, dz: dir.z });
+    }
+    this.spawnSoulArrowProj(caster, sx, sz, dir, false);
+  },
+
+  spawnSoulArrowProj(caster, x, z, dir, visualOnly) {
+    const g = new THREE.Group();
+    const orb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.42, 12, 10),
+      new THREE.MeshBasicMaterial({ color: 0xce93d8 })
+    );
+    const core = new THREE.Mesh(
+      new THREE.SphereGeometry(0.22, 10, 8),
+      new THREE.MeshBasicMaterial({ color: 0xffffff })
+    );
+    const tail = new THREE.Mesh(
+      new THREE.ConeGeometry(0.24, 1.1, 8),
+      new THREE.MeshBasicMaterial({ color: 0xab47bc, transparent: true, opacity: 0.72 })
+    );
+    tail.rotation.x = -Math.PI / 2;
+    tail.position.z = -0.65;
+    g.add(orb, core, tail);
+    g.position.set(x, 1.2, z);
+    g.rotation.y = Math.atan2(dir.x, dir.z);
+    World.scene.add(g);
+
+    World.projectiles.push({
+      type: 'soul_arrow',
+      owner: caster,
+      team: caster.team,
+      visualOnly,
+      mesh: g,
+      vel: dir.clone().multiplyScalar(32),
+      damage: Math.round(100 * caster.getAttackDamageMult()),
+      radius: 1.05,
+      maxDist: 30,
+      traveled: 0,
+      hitIds: new Set()
+    });
   },
 
   castSleep(caster) {
