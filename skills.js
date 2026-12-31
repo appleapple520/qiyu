@@ -38,29 +38,13 @@ const Skills = {
     return (nearest && this.isTargetInView(caster, nearest)) ? nearest : null;
   },
 
-  // 統一取得視野內目標；若致盲、目標為意粉（難以選中）或視野內無目標則提示並不消耗冷卻
-  requireTargetInView(caster, skillName, allowPastaTarget = false) {
+  // 統一取得視野內目標；若致盲或視野內無目標則提示並不消耗冷卻
+  requireTargetInView(caster, skillName) {
     if (caster.blindTimer > 0) {
       if (caster.isPlayer) UI.toast(`👁️ 你處於致盲狀態，無法使用鎖定技能「${skillName}」！`);
       return null;
     }
     let target = this.getTarget(caster);
-    if (target && target.charId === 'pasta' && !allowPastaTarget) {
-      // 意粉被動【難以選中】：嘗試改找視野內其他可鎖定敵人
-      let alt = null, altD = Infinity;
-      for (const u of Game.units) {
-        if (!Game.isHostile(caster, u) || u.charId === 'pasta') continue;
-        if (!this.isTargetInView(caster, u)) continue;
-        const d = caster.root.position.distanceTo(u.root.position);
-        if (d < altD) { altD = d; alt = u; }
-      }
-      if (alt) {
-        target = alt;
-      } else {
-        if (caster.isPlayer) UI.toast(`🍝 意粉「難以選中」，鎖定技能「${skillName}」無法選中！`);
-        return null;
-      }
-    }
     if (!target || !this.isTargetInView(caster, target)) {
       if (caster.isPlayer) {
         const blockedByTadpole = Game.units.some(u =>
@@ -88,7 +72,8 @@ const Skills = {
     if (unit.charId === 'rat') return [1.5, 5, 10, 3][slotIndex] ?? 3;
     if (unit.charId === 'yakiniku') return [8, 0, 15, 18][slotIndex] ?? 8;
     if (unit.charId === 'pasta') return [60, 15, 3, 10][slotIndex] ?? 10;
-    if (unit.charId === 'hypnos') return [15, 30, 20, 2][slotIndex] ?? 2;
+    if (unit.charId === 'hypnos') return [15, 30, 20, 3][slotIndex] ?? 3;
+    if (unit.charId === 'phoebe') return [1, 10, 30, 30][slotIndex] ?? 1;
     if (slotIndex === 3) return 5;
     return CHARACTERS[0].forms[form].skills[slotIndex].cd;
   },
@@ -170,7 +155,16 @@ const Skills = {
       return false;
     }
     if (caster.nuodengTimer > 0) {
-      if (caster.isPlayer) UI.toast('💖 正在諾登懷中回血！');
+      if (caster.isPlayer) UI.toast('💖 正在諾登守護中回血！');
+      return false;
+    }
+    // 菲比啾比 4 技能激光期間：再次按 4 技能可提前取消，其餘技能鎖定
+    if (caster.phoebeLaserTimer > 0) {
+      if (caster.charId === 'phoebe' && slotIndex === 3) {
+        this.stopPhoebeLaser(caster, true);
+        return true;
+      }
+      if (caster.isPlayer) UI.toast('✨ 激光釋放中（再按 C 鍵可提前取消）');
       return false;
     }
     // 魔法貓貓附身期間無法攻擊與施放技能
@@ -252,6 +246,22 @@ const Skills = {
       if (slotIndex === 0) return this.castHypnosFog(caster);
       if (slotIndex === 1) return this.castInternetAddict(caster);
       if (slotIndex === 2) return this.castCallNuodeng(caster);
+      return false;
+    }
+
+    // ---- 角色分流：菲比啾比 ----
+    if (caster.charId === 'phoebe') {
+      if (slotIndex === 3) {
+        if (caster.switchCharges <= 0) return false;
+        return this.castPhoebeLaser(caster);
+      }
+      if (caster.charges[0][slotIndex] <= 0) return false;
+      if (slotIndex === 0 && caster.replaceS1 === 'swap') return this.castKingRookSwap(caster, 0, 0);
+      if (slotIndex === 0 && caster.replaceS1 === 'rook') return this.castShogiRook(caster, 0, 0);
+      if (slotIndex === 2 && caster.replaceS3Dash) return this.castDash(caster, 0, 2);
+      if (slotIndex === 0) return this.castPhoebeHat(caster);
+      if (slotIndex === 1) return this.castPhoebeSteelCoil(caster);
+      if (slotIndex === 2) return this.castPhoebeLock(caster);
       return false;
     }
 
@@ -592,7 +602,7 @@ const Skills = {
     );
     if (enemies.length === 0) return;
     Sound.play('shot');
-    const dmg = Math.round(300 * caster.getAttackDamageMult());
+    const dmg = Math.round(175 * caster.getAttackDamageMult());
     for (const u of enemies) {
       const start = caster.root.position.clone().add(new THREE.Vector3(0, 2.2, 0));
       const end = u.root.position.clone().add(new THREE.Vector3(0, 1.3, 0));
@@ -759,7 +769,7 @@ const Skills = {
   },
 
   castSoulArrowBarrage(caster) {
-    this.consumeCharge(caster, 0, 3, 2);
+    this.consumeCharge(caster, 0, 3, 3);
     const target = caster.blindTimer <= 0 ? this.getTarget(caster) : null;
     let dir = caster.facing.clone();
     if (target) {
@@ -822,6 +832,210 @@ const Skills = {
       traveled: 0,
       hitIds: new Set()
     });
+  },
+
+  // ---- 菲比啾比技能組 ----
+  castPhoebeHat(caster) {
+    this.consumeCharge(caster, 0, 0, 1);
+    const target = caster.blindTimer <= 0 ? this.getTarget(caster) : null;
+    let dir = caster.facing.clone();
+    if (target) {
+      dir.subVectors(target.root.position, caster.root.position);
+      dir.y = 0;
+    }
+    if (dir.lengthSq() < 0.01) dir.set(0, 0, -1);
+    dir.normalize();
+    caster.facing.copy(dir);
+    caster.root.rotation.y = Math.atan2(dir.x, dir.z);
+    Sound.play('shot');
+    const sx = caster.root.position.x + dir.x * 0.9;
+    const sz = caster.root.position.z + dir.z * 0.9;
+    if (Game.isOnline && caster.isPlayer) {
+      MultiplayerManager.sendEvent({ kind: 'vfx_phoebe_hat', x: sx, z: sz, dx: dir.x, dz: dir.z });
+    }
+    this.spawnPhoebeHatProj(caster, sx, sz, dir, false);
+    return true;
+  },
+
+  spawnPhoebeHatProj(caster, x, z, dir, visualOnly) {
+    const g = new THREE.Group();
+    const brim = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.72, 0.78, 0.08, 18),
+      new THREE.MeshStandardMaterial({ color: 0xfafcff, roughness: 0.4 })
+    );
+    const crown = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.36, 0.44, 0.28, 16),
+      new THREE.MeshStandardMaterial({ color: 0xfafcff, roughness: 0.4 })
+    );
+    crown.position.y = 0.16;
+    const ribbon = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.45, 0.46, 0.09, 16),
+      new THREE.MeshBasicMaterial({ color: 0x1e3a8a })
+    );
+    ribbon.position.y = 0.07;
+    g.add(brim, crown, ribbon);
+    g.position.set(x, 1.35, z);
+    World.scene.add(g);
+    // 與炮塔子彈同速（22）
+    World.projectiles.push({
+      type: 'phoebe_hat',
+      owner: caster,
+      team: caster.team,
+      visualOnly,
+      mesh: g,
+      vel: dir.clone().multiplyScalar(22),
+      damage: Math.round(50 * caster.getAttackDamageMult()),
+      radius: 1.0,
+      maxDist: 28,
+      traveled: 0,
+      hitIds: new Set()
+    });
+  },
+
+  castPhoebeSteelCoil(caster) {
+    this.consumeCharge(caster, 0, 1, 10);
+    const target = caster.blindTimer <= 0 ? this.getTarget(caster) : null;
+    let dir = caster.facing.clone();
+    if (target) {
+      dir.subVectors(target.root.position, caster.root.position);
+      dir.y = 0;
+    }
+    if (dir.lengthSq() < 0.01) dir.set(0, 0, -1);
+    dir.normalize();
+    caster.facing.copy(dir);
+    caster.root.rotation.y = Math.atan2(dir.x, dir.z);
+    Sound.play('dash');
+    const sx = caster.root.position.x + dir.x * 1.1;
+    const sz = caster.root.position.z + dir.z * 1.1;
+    if (Game.isOnline && caster.isPlayer) {
+      MultiplayerManager.sendEvent({ kind: 'vfx_phoebe_coil', x: sx, z: sz, dx: dir.x, dz: dir.z });
+    }
+    this.spawnPhoebeCoilProj(caster, sx, sz, dir, false);
+    return true;
+  },
+
+  spawnPhoebeCoilProj(caster, x, z, dir, visualOnly) {
+    const g = new THREE.Group();
+    const roll = new THREE.Group();
+    const outer = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.88, 0.88, 1.35, 20),
+      new THREE.MeshStandardMaterial({ color: 0x90a4ae, metalness: 0.82, roughness: 0.25 })
+    );
+    outer.rotation.z = Math.PI / 2;
+    const inner = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.42, 0.42, 1.4, 16),
+      new THREE.MeshStandardMaterial({ color: 0x263238, metalness: 0.6, roughness: 0.5 })
+    );
+    inner.rotation.z = Math.PI / 2;
+    const band = new THREE.Mesh(
+      new THREE.TorusGeometry(0.89, 0.06, 8, 20),
+      new THREE.MeshBasicMaterial({ color: 0x40c4ff })
+    );
+    band.rotation.y = Math.PI / 2;
+    roll.add(outer, inner, band);
+    g.add(roll);
+    g.userData.roll = roll;
+    g.position.set(x, 0.9, z);
+    g.rotation.y = Math.atan2(dir.x, dir.z);
+    World.scene.add(g);
+    World.projectiles.push({
+      type: 'phoebe_coil',
+      owner: caster,
+      team: caster.team,
+      visualOnly,
+      mesh: g,
+      vel: dir.clone().multiplyScalar(20),
+      damage: Math.round(300 * caster.getAttackDamageMult()),
+      radius: 1.35,
+      maxDist: 30,
+      traveled: 0,
+      hitIds: new Set()
+    });
+  },
+
+  castPhoebeLock(caster) {
+    const target = this.requireTargetInView(caster, '封鎖');
+    if (!target) return false;
+    this.consumeCharge(caster, 0, 2, 30);
+    Sound.play('ice');
+    if (Game.isOnline && target.isRemote) {
+      MultiplayerManager.sendEvent({ kind: 'phoebe_lock', targetId: target.id, dur: 1.0 });
+    } else {
+      target.applyPhoebeLock(1.0, caster);
+    }
+    HUD.spawnPopup(caster.root.position, '🔒 封鎖敵方 1s!', '#40c4ff');
+    return true;
+  },
+
+  castPhoebeLaser(caster) {
+    this.consumeCharge(caster, 0, 3, 30);
+    const target = caster.blindTimer <= 0 ? this.getTarget(caster) : null;
+    let dir = caster.facing.clone();
+    if (target) {
+      dir.subVectors(target.root.position, caster.root.position);
+      dir.y = 0;
+    }
+    if (dir.lengthSq() < 0.01) dir.set(0, 0, -1);
+    dir.normalize();
+    caster.facing.copy(dir);
+    caster.root.rotation.y = Math.atan2(dir.x, dir.z);
+    caster.phoebeLaserDir = dir.clone();
+    caster.phoebeLaserTimer = 10.0;
+    caster.phoebeLaserTick = 0.01;
+    caster.phoebeLaserHitIds = new Set();
+    caster.dashTimer = 0;
+    Sound.play('dragon');
+    HUD.spawnPopup(caster.root.position, '✨ 聖光激光! (10s · 按C可取消)', '#ffd54f');
+    if (Game.isOnline && (caster.isPlayer || caster.isOnlineBot)) MultiplayerManager.pushLocalState(true);
+    if (caster.isPlayer) { HUD.renderSkillBars(); HUD.updatePassiveBar(); }
+    return true;
+  },
+
+  tickPhoebeLaser(caster) {
+    const dir = caster.phoebeLaserDir || caster.facing;
+    const maxLen = 28;
+    const halfW = 1.65;
+    for (const u of Game.units) {
+      if (!Game.isHostile(caster, u) || !u.alive || u.isCatAttached) continue;
+      const rx = u.root.position.x - caster.root.position.x;
+      const rz = u.root.position.z - caster.root.position.z;
+      const along = rx * dir.x + rz * dir.z;
+      if (along < 0 || along > maxLen) continue;
+      const perp = Math.abs(rx * (-dir.z) + rz * dir.x);
+      const hitW = halfW + Math.max(0.35, 0.7 * (u.scaleMult || 1));
+      if (perp <= hitW) {
+        const hats = u.phoebeHats || 0;
+        const dmg = Math.round(20 * Math.pow(1.1, hats) * caster.getAttackDamageMult());
+        const hit = u.takeDamage(dmg, false, hats > 0 ? `✨激光(${hats}帽) -${dmg}` : `✨激光 -${dmg}`, caster);
+        if (hit) {
+          if (!caster.phoebeLaserHitIds) caster.phoebeLaserHitIds = new Set();
+          caster.phoebeLaserHitIds.add(u.id);
+        }
+      }
+    }
+  },
+
+  stopPhoebeLaser(caster, manual = false) {
+    if (caster.phoebeLaserTimer <= 0 && (!caster.phoebeLaserHitIds || caster.phoebeLaserHitIds.size === 0)) return;
+    caster.phoebeLaserTimer = 0;
+    if (caster.phoebeLaserMesh) caster.phoebeLaserMesh.visible = false;
+    // 僅清除本次激光受擊過的目標頭上的帽子（未受擊則保留）
+    if (caster.phoebeLaserHitIds && caster.phoebeLaserHitIds.size > 0) {
+      for (const tid of caster.phoebeLaserHitIds) {
+        const u = Game.units.find(x => x.id === tid);
+        if (u && (u.phoebeHats || 0) > 0) {
+          if (Game.isOnline && u.isRemote) {
+            MultiplayerManager.sendEvent({ kind: 'phoebe_hat_clear', targetId: u.id });
+          } else {
+            u.clearPhoebeHats();
+          }
+        }
+      }
+      caster.phoebeLaserHitIds.clear();
+    }
+    if (manual) HUD.spawnPopup(caster.root.position, '✨ 已取消激光', '#ffd54f');
+    if (Game.isOnline && (caster.isPlayer || caster.isOnlineBot)) MultiplayerManager.pushLocalState(true);
+    if (caster.isPlayer) { HUD.renderSkillBars(); HUD.updatePassiveBar(); }
   },
 
   castSleep(caster) {
@@ -1229,6 +1443,8 @@ const Skills = {
       const step = p.vel.length() * dt;
       p.mesh.position.addScaledVector(p.vel, dt);
       p.traveled += step;
+      if (p.type === 'phoebe_hat') p.mesh.rotation.y += dt * 11;
+      if (p.type === 'phoebe_coil' && p.mesh.userData.roll) p.mesh.userData.roll.rotation.x += dt * 12;
 
       let remove = false;
       if (!p.visualOnly && typeof Structures !== 'undefined') {
@@ -1249,6 +1465,29 @@ const Skills = {
             const hit = u.takeDamage(p.damage, false, null, p.owner);
             if (p.type === 'blowdart' && hit) {
               u.applyBlind(1.0, p.owner);
+            }
+            if (p.type === 'phoebe_hat' && hit) {
+              if (Game.isOnline && u.isRemote) {
+                MultiplayerManager.sendEvent({ kind: 'phoebe_hat_add', targetId: u.id, count: 1 });
+              } else {
+                u.addPhoebeHat(1);
+              }
+            }
+            if (p.type === 'phoebe_coil' && hit) {
+              const kDir = p.vel.clone().normalize();
+              const kx = kDir.x * 5.0;
+              const kz = kDir.z * 5.0;
+              if (Game.isOnline && u.isRemote) {
+                MultiplayerManager.sendEvent({ kind: 'phoebe_knockback', targetId: u.id, kx, kz });
+              } else if (!u.isImmuneToControlAndSlow()) {
+                u.root.position.x += kx;
+                u.root.position.z += kz;
+                const dist = Math.hypot(u.root.position.x, u.root.position.z);
+                const maxR = Game.arenaRadius - 1.3;
+                if (dist > maxR) { u.root.position.x = (u.root.position.x / dist) * maxR; u.root.position.z = (u.root.position.z / dist) * maxR; }
+              }
+              Sound.play('boom');
+              HUD.spawnPopup(u.root.position, '⚙️ 鋼卷擊退!', '#40c4ff');
             }
 
             if (p.type === 'shogiRook') {

@@ -173,11 +173,11 @@ const CHARACTERS = [
     id: 'pasta',
     name: '意粉',
     avatar: '🍝',
-    role: '難以選中 / 高達評分',
+    role: '高閃避 / 高達評分',
     hp: 1000,
     unlocked: true,
-    passiveShort: '被動【難以選中】：無法被鎖定技能選中（飛車等非指向技能除外），且基礎閃避率 +20%。',
-    summary: '天生難以被鎖定技能選中且自帶 +20% 閃避，能駕駛 800 血免控高達發射雷射、開啟超高閃避、用意粉纏繞引爆敵人，並透過賽馬娘 2 號抽取 S~D 三維評分。',
+    passiveShort: '被動【靈動身法】：基礎閃避率 +30%。',
+    summary: '天生自帶 +30% 閃避率，能駕駛 800 血免控高達發射雷射、開啟超高閃避、用意粉纏繞引爆敵人，並透過賽馬娘 2 號抽取 S~D 三維評分。',
     switchSkill: {
       name: '賽馬娘2號',
       key: 'C',
@@ -191,9 +191,9 @@ const CHARACTERS = [
         name: '意粉·極致閃避',
         shortName: '意粉',
         skills: [
-          { name: '高達', key: 'Q', icon: '🤖', cd: 60, desc: '召喚 800 血高達包覆自身 16s（先扣高達血量），體型×1.8、移速×0.85、免疫控制與減速，每 2s 對周圍敵人發射 300 傷害雷射炮。冷卻 60s。' },
-          { name: '超高閃避', key: 'E', icon: '💨', cd: 15, desc: '持續 5s 獲得額外 +50% 閃避率（搭配被動可達 70%）。冷卻 15s。' },
-          { name: '意粉', key: 'R', icon: '🍝', cd: 3, desc: '鎖定技能：讓目標被意粉纏繞 3s，期間移速×0.95 且每秒扣 50 血，3s 後爆炸造成 200 傷害；若鎖定到同為「意粉」的對手，則無視難以選中並直接造成 300 傷害。冷卻 3s。' }
+          { name: '高達', key: 'Q', icon: '🤖', cd: 60, desc: '召喚 800 血高達包覆自身 16s（先扣高達血量），體型×1.8、移速×0.85、免疫控制與減速，每 2s 對周圍敵人發射 175 傷害雷射炮。冷卻 60s。' },
+          { name: '超高閃避', key: 'E', icon: '💨', cd: 15, desc: '持續 5s 獲得額外 +50% 閃避率（搭配被動可達 80%）。冷卻 15s。' },
+          { name: '意粉', key: 'R', icon: '🍝', cd: 3, desc: '鎖定技能：讓目標被意粉纏繞 3s，期間移速×0.95 且每秒扣 50 血，3s 後爆炸造成 200 傷害；若鎖定到同為「意粉」的對手，則直接造成 300 傷害。冷卻 3s。' }
         ]
       }
     ]
@@ -206,14 +206,14 @@ const CHARACTERS = [
     hp: 1000,
     unlocked: true,
     passiveShort: '被動【睡神之翼】：頭頂兩側擁有一對白色羽毛小翅膀；置身於自己的催眠霧中會自動隱身，叫醒昏睡敵人的一擊造成雙倍傷害。',
-    summary: '掌管睡眠與夢境的修普諾斯：可在腳下釋放 8s 紫色催眠霧隱身並令敵人昏睡 3s（驚醒那下雙倍傷害）；開啟「網癮少年」通宵爆發但會自扣血並觸發防沉迷；危急時呼叫諾登躺懷無敵回血；並以 4 連發魂之巨矢進行遠程收割。',
+    summary: '掌管睡眠與夢境的修普諾斯：可在腳下釋放 8s 紫色催眠霧隱身並令敵人昏睡 3s（同一團霧每人僅昏睡一次，驚醒那下雙倍傷害）；開啟「網癮少年」通宵爆發但會自扣血並觸發防沉迷；危急時呼叫諾登守護無敵回血；並以 4 連發魂之巨矢進行遠程收割。',
     switchSkill: {
       name: '魂之巨矢連射',
       shortLabel: '魂之巨矢',
       key: 'C',
       icon: '🔮',
-      cd: 2,
-      desc: '朝鎖定目標或面朝方向連續發射 4 發非必中魂球，每發造成 100 傷害。冷卻 2s。'
+      cd: 3,
+      desc: '朝鎖定目標或面朝方向連續發射 4 發非必中魂球，每發造成 100 傷害。冷卻 3s。'
     },
     forms: [
       {
@@ -221,9 +221,39 @@ const CHARACTERS = [
         name: '修普諾斯·眠神',
         shortName: '修普諾斯',
         skills: [
-          { name: '催眠霧', key: 'Q', icon: '🌫️', cd: 15, desc: '在腳下釋放持續 8s 的紫色霧氣，自己在霧內會隱身；敵人在霧內待滿 1s 會昏睡 3s（頭頂飄起 Zzz，無法移動與放技能），受擊立刻醒來且該次攻擊傷害×2。冷卻 15s。' },
+          { name: '催眠霧', key: 'Q', icon: '🌫️', cd: 15, desc: '在腳下釋放持續 8s 的紫色霧氣，自己在霧內會隱身；敵人在霧內待滿 1s 會昏睡 3s（同一團霧每人僅觸發一次），受擊立刻醒來且該次攻擊傷害×2。冷卻 15s。' },
           { name: '網癮少年', key: 'E', icon: '🎮', cd: 30, desc: '進入 6s「通宵開黑」：傷害×1.8、除 2 技能外其餘技能新進冷卻×0.5、移速×1.3，但每秒自扣 75 血；結束後立刻進入 2s「防沉迷」（無法放技能、移速×0.65）。冷卻 30s。' },
-          { name: '呼叫諾登', key: 'R', icon: '💖', cd: 20, desc: '呼叫諾登並躺在她懷裡回血（期間不受傷害），回復量隨使用次數遞減（500 / 400 / 300 / 200 / 100）。冷卻 20s。' }
+          { name: '呼叫諾登', key: 'R', icon: '💖', cd: 20, desc: '呼叫諾登在身旁守護回血（期間不受傷害），回復量隨使用次數遞減（500 / 400 / 300 / 200 / 100）。冷卻 20s。' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'phoebe',
+    name: '菲比啾比',
+    avatar: '🎩',
+    role: '帽子疊層 / 激光爆發',
+    hp: 1000,
+    unlocked: true,
+    passiveShort: '被動【帽子疊層】：1 技能丟出的帽子會疊加在敵人頭頂，開啟 4 技能激光時每頂帽子令激光傷害×1.1（結束後僅清除受擊者帽子）。',
+    summary: '頭戴寬簷白帽的可愛聖職少女菲比啾比：可用 1s 冷卻的帽子不斷疊層、滾出鋼卷擊退敵人、封鎖敵方走位 1s，並釋放持續 10s 的聖光激光引爆頭頂帽子倍率！',
+    switchSkill: {
+      name: '激光',
+      shortLabel: '激光',
+      key: 'C',
+      icon: '✨',
+      cd: 30,
+      desc: '朝目標方向持續發射 10s 激光（期間無法轉向，再按技能可提前取消）：每 0.1s 造成 20 傷害，對方每有 1 頂帽子傷害×1.1；激光結束後清除受擊敵人的帽子（未受擊不清除）。冷卻 30s。'
+    },
+    forms: [
+      {
+        id: 0,
+        name: '菲比啾比·聖光',
+        shortName: '菲比啾比',
+        skills: [
+          { name: '帽子', key: 'Q', icon: '🎩', cd: 1, desc: '丟出一頂與炮塔同速的帽子，命中造成 50 傷害並疊加在對方頭頂（無限疊層，強化激光傷害）。冷卻 1s。' },
+          { name: '鋼卷', key: 'E', icon: '⚙️', cd: 10, desc: '向前滾出一個沉重鋼卷，撞到敵人造成 300 傷害並擊退。冷卻 10s。' },
+          { name: '封鎖', key: 'R', icon: '🔒', cd: 30, desc: '鎖定技能：讓目標停止移動 1s。冷卻 30s。' }
         ]
       }
     ]
@@ -1107,6 +1137,138 @@ const ModelFactory = {
     return g;
   },
 
+  // 菲比啾比 Q 版 3D 模型（金髮、寬簷白帽+深藍緞帶、紫眸、白藍聖職服與金翼法杖）
+  createPhoebeModel(isAlly) {
+    const g = new THREE.Group();
+    const dressMat = new THREE.MeshStandardMaterial({ color: 0xf7fbff, roughness: 0.35 });
+    const blueMat = new THREE.MeshStandardMaterial({ color: isAlly ? 0x1e88e5 : 0x283593, emissive: 0x0a1c44, roughness: 0.35 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: 0xffe49c, roughness: 0.45 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xffe5d4, roughness: 0.5 });
+    const hatMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 });
+    const navyMat = new THREE.MeshStandardMaterial({ color: 0x1a237e, roughness: 0.4 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd54f, metalness: 0.65, roughness: 0.25 });
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x9575cd });
+
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.72, 1.0, 20), dressMat);
+    body.position.y = 0.65;
+    g.add(body);
+    const scarf = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.52, 0.56), blueMat);
+    scarf.position.set(0, 0.88, 0.28);
+    g.add(scarf);
+    const cloak = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.78, 0.75, 16, 1, true, Math.PI * 0.65, Math.PI * 0.7), blueMat);
+    cloak.position.y = 0.72;
+    g.add(cloak);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 16), skinMat);
+    head.position.y = 1.62;
+    g.add(head);
+    const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.68, 18, 14), hairMat);
+    hairBack.scale.set(1.08, 1.05, 0.92);
+    hairBack.position.set(0, 1.62, -0.14);
+    g.add(hairBack);
+    [-0.52, 0.52].forEach(sx => {
+      const sideHair = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.9, 12), hairMat);
+      sideHair.position.set(sx, 1.32, 0.04);
+      g.add(sideHair);
+    });
+    [-0.22, 0.22].forEach(ex => {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), eyeMat);
+      eye.position.set(ex, 1.56, 0.54);
+      g.add(eye);
+    });
+    const clip = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.08), blueMat);
+    clip.position.set(0.32, 1.88, 0.46);
+    clip.rotation.z = -0.35;
+    g.add(clip);
+
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.18, 0.08, 24), hatMat);
+    brim.position.y = 2.08;
+    const crown = new THREE.Mesh(new THREE.SphereGeometry(0.62, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hatMat);
+    crown.position.y = 2.08;
+    const ribbon = new THREE.Mesh(new THREE.CylinderGeometry(0.63, 0.64, 0.12, 20), navyMat);
+    ribbon.position.y = 2.15;
+    g.add(brim, crown, ribbon);
+
+    const staff = new THREE.Group();
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.35, 10), navyMat);
+    rod.position.y = 1.2;
+    const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), goldMat);
+    tip.position.y = 2.42;
+    staff.add(rod, tip);
+    staff.position.set(0.78, 0.1, 0.2);
+    staff.rotation.z = -0.18;
+    g.add(staff);
+
+    return g;
+  },
+
+  createPhoebeHatStackMesh() {
+    const g = new THREE.Group();
+    const brim = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.58, 0.62, 0.06, 16),
+      new THREE.MeshStandardMaterial({ color: 0xfafcff, roughness: 0.4 })
+    );
+    const crown = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.30, 0.36, 0.22, 14),
+      new THREE.MeshStandardMaterial({ color: 0xfafcff, roughness: 0.4 })
+    );
+    crown.position.y = 0.12;
+    const ribbon = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.37, 0.38, 0.07, 14),
+      new THREE.MeshBasicMaterial({ color: 0x1e3a8a })
+    );
+    ribbon.position.y = 0.06;
+    g.add(brim, crown, ribbon);
+    return g;
+  },
+
+  createPhoebeLaserMesh() {
+    const g = new THREE.Group();
+    const len = 28;
+    const core = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.38, 0.38, len, 14),
+      new THREE.MeshBasicMaterial({ color: 0xfff8e1, transparent: true, opacity: 0.96 })
+    );
+    core.rotation.x = Math.PI / 2;
+    core.position.set(0, 1.35, len / 2 + 0.9);
+    const outer = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.95, 0.95, len, 16),
+      new THREE.MeshBasicMaterial({ color: 0x40c4ff, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+    );
+    outer.rotation.x = Math.PI / 2;
+    outer.position.set(0, 1.35, len / 2 + 0.9);
+    const aura = new THREE.Mesh(
+      new THREE.RingGeometry(1.3, 1.85, 28),
+      new THREE.MeshBasicMaterial({ color: 0xffd54f, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+    );
+    aura.rotation.x = -Math.PI / 2;
+    aura.position.y = 0.14;
+    g.add(core, outer, aura);
+    g.userData.outer = outer;
+    g.userData.aura = aura;
+    g.visible = false;
+    return g;
+  },
+
+  createPhoebeLockMesh() {
+    const g = new THREE.Group();
+    const r1 = new THREE.Mesh(
+      new THREE.TorusGeometry(1.25, 0.09, 10, 28),
+      new THREE.MeshBasicMaterial({ color: 0x40c4ff })
+    );
+    r1.rotation.x = Math.PI / 2;
+    r1.position.y = 0.85;
+    const r2 = new THREE.Mesh(
+      new THREE.TorusGeometry(1.15, 0.07, 10, 28),
+      new THREE.MeshBasicMaterial({ color: 0xffd54f })
+    );
+    r2.rotation.x = Math.PI / 2;
+    r2.position.y = 1.65;
+    g.add(r1, r2);
+    g.visible = false;
+    return g;
+  },
+
   createGundamMesh() {
     const g = new THREE.Group();
     const white = new THREE.MeshStandardMaterial({ color: 0xf0f6ff, metalness: 0.5, roughness: 0.25 });
@@ -1653,6 +1815,14 @@ class Unit {
     this.soulArrowDir = null;
     this.inHypnosFogStealth = false;
 
+    // 菲比啾比專屬狀態：頭頂帽子疊層、封鎖定身、持續激光
+    this.phoebeHats = 0;
+    this.phoebeLockTimer = 0;
+    this.phoebeLaserTimer = 0;
+    this.phoebeLaserTick = 0;
+    this.phoebeLaserDir = null;
+    this.phoebeLaserHitIds = new Set();
+
     // 通用狀態：催眠昏睡、意粉纏繞 + 新超載點效果
     this.hypnosSleepTimer = 0;
     this.hypnosZzzTick = 0;
@@ -1762,6 +1932,11 @@ class Unit {
       this.nuodengEl.className = 'nuodeng-card';
       this.nuodengEl.innerHTML = `<img src="./pp/nuodeng.jpg" alt="諾登" /><div class="nuodeng-label">💖 諾登守護中</div>`;
       document.getElementById('world-overlay').appendChild(this.nuodengEl);
+    } else if (this.charId === 'phoebe') {
+      this.models = [ModelFactory.createPhoebeModel(isBlueStyle)];
+      this.root.add(this.models[0]);
+      this.phoebeLaserMesh = ModelFactory.createPhoebeLaserMesh();
+      this.root.add(this.phoebeLaserMesh);
     } else {
       this.shogiNormalModel = ModelFactory.createShogiPiece(false);
       this.shogiPromotedModel = ModelFactory.createShogiPiece(true);
@@ -1779,6 +1954,12 @@ class Unit {
         this.root.add(m);
       });
     }
+
+    // 菲比啾比帽子頭頂疊層群組 & 封鎖禁錮特效（任意角色皆可被疊帽與封鎖）
+    this.phoebeHatGroup = new THREE.Group();
+    this.root.add(this.phoebeHatGroup);
+    this.phoebeLockMesh = ModelFactory.createPhoebeLockMesh();
+    this.root.add(this.phoebeLockMesh);
 
     // 魔法貓貓專屬模型（附身時僅顯示此模型，隱藏本體棋子模型，杜絕重影）
     this.catMesh = ModelFactory.createCatModel();
@@ -1868,7 +2049,7 @@ class Unit {
 
   getEffectiveDodgeChance() {
     let ch = this.dodgeChance || 0;
-    if (this.charId === 'pasta') ch += 0.20;
+    if (this.charId === 'pasta') ch += 0.30;
     if (this.ultraDodgeTimer > 0) ch += 0.50;
     return Math.min(1.0, ch);
   }
@@ -1899,8 +2080,49 @@ class Unit {
     this.castLockTimer = 0;
     this.dashTimer = 0;
     this.sonicActive = false;
+    if (this.phoebeLaserTimer > 0) Skills.stopPhoebeLaser(this, false);
     Sound.play('ice');
     HUD.spawnPopup(this.root.position, `💤 昏睡 ${dur}s!`, '#e1bee7');
+  }
+
+  addPhoebeHat(count = 1) {
+    if (!this.alive || this.isCatAttached) return;
+    this.setPhoebeHats((this.phoebeHats || 0) + count);
+    HUD.spawnPopup(this.root.position, `🎩 帽子 ×${this.phoebeHats}`, '#ffd54f');
+  }
+
+  setPhoebeHats(count) {
+    this.phoebeHats = Math.max(0, count || 0);
+    if (!this.phoebeHatGroup) return;
+    while (this.phoebeHatGroup.children.length > 0) {
+      this.phoebeHatGroup.remove(this.phoebeHatGroup.children[0]);
+    }
+    const visualCount = Math.min(this.phoebeHats, 12);
+    for (let i = 0; i < visualCount; i++) {
+      const hat = ModelFactory.createPhoebeHatStackMesh();
+      hat.position.y = 2.45 + i * 0.26;
+      hat.rotation.y = i * 0.45;
+      this.phoebeHatGroup.add(hat);
+    }
+  }
+
+  clearPhoebeHats() {
+    if ((this.phoebeHats || 0) <= 0) return;
+    this.setPhoebeHats(0);
+    HUD.spawnPopup(this.root.position, '🎩 帽子已清除', '#b0bec5');
+  }
+
+  applyPhoebeLock(dur = 1.0, attacker = null) {
+    if (!this.alive || this.isCatAttached) return;
+    if (this.isImmuneToControlAndSlow()) {
+      HUD.spawnPopup(this.root.position, '🤖 免疫封鎖!', '#40c4ff');
+      return;
+    }
+    if (this.tryBlockWithShield()) return;
+    this.phoebeLockTimer = Math.max(this.phoebeLockTimer, dur);
+    this.dashTimer = 0;
+    Sound.play('ice');
+    HUD.spawnPopup(this.root.position, `🔒 封鎖禁止移動 ${dur}s!`, '#40c4ff');
   }
 
   exitGundam(reason = '高達退出') {
@@ -2300,6 +2522,9 @@ class Unit {
           this.antiAddictionTimer = 0;
           this.nuodengTimer = 0;
           this.soulArrowShotsLeft = 0;
+          this.phoebeLockTimer = 0;
+          this.phoebeLaserTimer = 0;
+          this.setPhoebeHats(0);
           this.exitGundam(null);
           this.invulnTimer = 1.5;
           // 每次復活挑選不同且遠離敵人的安全隨機復活點，防止被堵復活點
@@ -2349,6 +2574,8 @@ class Unit {
       if (this.hypnosSleepTimer > 0) this.hypnosSleepTimer = Math.max(0, this.hypnosSleepTimer - dt);
       if (this.allNighterTimer > 0) this.allNighterTimer = Math.max(0, this.allNighterTimer - dt);
       if (this.antiAddictionTimer > 0) this.antiAddictionTimer = Math.max(0, this.antiAddictionTimer - dt);
+      if (this.phoebeLockTimer > 0) this.phoebeLockTimer = Math.max(0, this.phoebeLockTimer - dt);
+      if (this.phoebeLaserTimer > 0) this.phoebeLaserTimer = Math.max(0, this.phoebeLaserTimer - dt);
     } else {
       // 修復雙充能 Bug：以充能數 < 最大充能數為不變量驅動冷卻，絕不會卡在 x0 且不進冷卻
       for (let f = 0; f < 3; f++) {
@@ -2639,6 +2866,30 @@ class Unit {
         }
       }
 
+      // 菲比啾比專屬：4 技能持續激光（期間鎖定朝向無法轉向，每 0.1s 造成 20×1.1^帽子數 傷害）
+      if (this.phoebeLaserTimer > 0) {
+        if (!this.alive || this.stunTimer > 0 || this.hypnosSleepTimer > 0) {
+          Skills.stopPhoebeLaser(this, false);
+        } else {
+          if (this.phoebeLaserDir) {
+            this.facing.copy(this.phoebeLaserDir);
+            this.root.rotation.y = Math.atan2(this.phoebeLaserDir.x, this.phoebeLaserDir.z);
+          }
+          this.phoebeLaserTimer -= dt;
+          this.phoebeLaserTick -= dt;
+          if (this.phoebeLaserTick <= 0) {
+            this.phoebeLaserTick += 0.1;
+            Skills.tickPhoebeLaser(this);
+          }
+          if (this.phoebeLaserTimer <= 0) {
+            Skills.stopPhoebeLaser(this, false);
+          }
+        }
+      }
+      if (this.phoebeLockTimer > 0) {
+        this.phoebeLockTimer = Math.max(0, this.phoebeLockTimer - dt);
+      }
+
       // 通用狀態：催眠霧昏睡 3s（頭頂週期飄出 Zzz）
       if (this.hypnosSleepTimer > 0) {
         this.hypnosSleepTimer = Math.max(0, this.hypnosSleepTimer - dt);
@@ -2725,6 +2976,19 @@ class Unit {
           }
         }
       }
+      if (this.phoebeLaserMesh) {
+        const lOn = this.phoebeLaserTimer > 0 && this.alive;
+        this.phoebeLaserMesh.visible = lOn;
+        if (lOn) {
+          const pulse = 0.88 + Math.sin(performance.now() * 0.03) * 0.16;
+          if (this.phoebeLaserMesh.userData.outer) this.phoebeLaserMesh.userData.outer.scale.set(pulse, 1, pulse);
+          if (this.phoebeLaserMesh.userData.aura) this.phoebeLaserMesh.userData.aura.rotation.z += dt * 4.5;
+        }
+      }
+      if (this.phoebeLockMesh) {
+        this.phoebeLockMesh.visible = this.phoebeLockTimer > 0 && this.alive;
+        if (this.phoebeLockMesh.visible) this.phoebeLockMesh.rotation.y += dt * 3.2;
+      }
 
       if (!this.isDummy && this.shogiPromotedModel && this.shogiPromotedModel.visible) {
         const fr = this.shogiPromotedModel.userData.flameRing;
@@ -2804,6 +3068,9 @@ class Unit {
     if (this.allNighterTimer > 0) badges += `<span class="status-badge" style="color:#00e5ff">🎮通宵 ${this.allNighterTimer.toFixed(1)}s</span>`;
     if (this.antiAddictionTimer > 0) badges += `<span class="status-badge" style="color:#b0bec5">⛔防沉迷 ${this.antiAddictionTimer.toFixed(1)}s</span>`;
     if (this.nuodengTimer > 0) badges += `<span class="status-badge" style="color:#ff80ab">💖諾登無敵 ${this.nuodengTimer.toFixed(1)}s</span>`;
+    if ((this.phoebeHats || 0) > 0) badges += `<span class="status-badge" style="color:#ffd54f">🎩帽子×${this.phoebeHats}</span>`;
+    if (this.phoebeLockTimer > 0) badges += `<span class="status-badge" style="color:#40c4ff">🔒封鎖 ${this.phoebeLockTimer.toFixed(1)}s</span>`;
+    if (this.phoebeLaserTimer > 0) badges += `<span class="status-badge" style="color:#ffd54f">✨激光 ${this.phoebeLaserTimer.toFixed(1)}s</span>`;
     if (this.isSleeping) badges += `<span class="status-badge" style="color:#80d8ff">💤 睡眠中</span>`;
     if (this.stunTimer > 0) badges += `<span class="status-badge" style="color:#ffd54f">眩暈 ${this.stunTimer.toFixed(1)}s</span>`;
     if (this.shieldTimer > 0) badges += `<span class="status-badge" style="color:#ff7043">霸王護盾 ${this.shieldTimer.toFixed(1)}s</span>`;
@@ -3036,6 +3303,9 @@ const Practice = {
       p.allNighterTimer = 0;
       p.antiAddictionTimer = 0;
       p.hypnosSleepTimer = 0;
+      p.phoebeLockTimer = 0;
+      p.phoebeLaserTimer = 0;
+      p.setPhoebeHats(0);
       p.sneakyUsesLeft = 3;
       p.refreshShogiModel();
       HUD.renderSkillBars();
@@ -3048,6 +3318,8 @@ const Practice = {
       dummy.stunTimer = 0;
       dummy.hypnosSleepTimer = 0;
       dummy.pastaWrapTimer = 0;
+      dummy.phoebeLockTimer = 0;
+      dummy.setPhoebeHats(0);
     }
     UI.toast('已重置假人、血量、冷卻與技能狀態');
   },
@@ -3738,12 +4010,15 @@ const HUD = {
     } else if (p.charId === 'pasta') {
       const dPct = Math.round(p.getEffectiveDodgeChance() * 100);
       const rateTxt = (p.uma2Timer > 0 && p.uma2Grades) ? `｜🎰評分:${p.uma2Grades}` : '';
-      bar.innerHTML = `<span style="color:#ffd54f">🍝被動【難以選中】</span> 無法被鎖定技能選中 · 當前閃避 ${dPct}%${rateTxt}${p.duoBoostActive ? ' <span style="color:var(--neon-green)">｜👯雙排×1.5</span>' : ''}`;
+      bar.innerHTML = `<span style="color:#ffd54f">🍝被動【靈動身法】</span> 基礎閃避 +30% · 當前閃避 ${dPct}%${rateTxt}${p.duoBoostActive ? ' <span style="color:var(--neon-green)">｜👯雙排×1.5</span>' : ''}`;
     } else if (p.charId === 'hypnos') {
       const healTable = [500, 400, 300, 200, 100];
       const nextHeal = healTable[Math.min(p.nuodengUses || 0, healTable.length - 1)];
-      const stateTxt = p.allNighterTimer > 0 ? `<span style="color:#00e5ff">🎮通宵開黑 ${p.allNighterTimer.toFixed(1)}s</span>` : (p.antiAddictionTimer > 0 ? `<span style="color:#b0bec5">⛔防沉迷 ${p.antiAddictionTimer.toFixed(1)}s</span>` : (p.nuodengTimer > 0 ? `<span style="color:#ff80ab">💖諾登懷抱無敵</span>` : '🌫️催眠霧內隱身·驚醒×2傷'));
+      const stateTxt = p.allNighterTimer > 0 ? `<span style="color:#00e5ff">🎮通宵開黑 ${p.allNighterTimer.toFixed(1)}s</span>` : (p.antiAddictionTimer > 0 ? `<span style="color:#b0bec5">⛔防沉迷 ${p.antiAddictionTimer.toFixed(1)}s</span>` : (p.nuodengTimer > 0 ? `<span style="color:#ff80ab">💖諾登守護無敵</span>` : '🌫️催眠霧內隱身·驚醒×2傷'));
       bar.innerHTML = `<span style="color:#e1bee7">🪽【修普諾斯】</span> ${stateTxt} <span style="color:#ff80ab">｜下次諾登:+${nextHeal}血</span>`;
+    } else if (p.charId === 'phoebe') {
+      const laserTxt = p.phoebeLaserTimer > 0 ? `<span style="color:#ffd54f">✨聖光激光 ${p.phoebeLaserTimer.toFixed(1)}s（按 C 可提前取消）</span>` : '🎩帽子疊層 · 每頂令激光傷害 ×1.1';
+      bar.innerHTML = `<span style="color:#40c4ff">🎩【菲比啾比】</span> ${laserTxt}`;
     } else {
       bar.innerHTML = `<span style="color:var(--neon-green)">♟️被動【三形態】</span> 飛車 ${p.shogiS1Count}/5 · 隕星 ${p.shogiS2Count}/3 升變龍王｜三形態獨立冷卻`;
     }
@@ -3810,6 +4085,11 @@ const HUD = {
         else if (item.slot === 1) sub = p.allNighterTimer > 0 ? '通宵中!' : (p.antiAddictionTimer > 0 ? '防沉迷' : '6s爆發');
         else if (item.slot === 2) sub = `回${healTable[Math.min(p.nuodengUses || 0, healTable.length - 1)]}血`;
         else if (item.slot === 3) sub = '4連發×100';
+      } else if (p.charId === 'phoebe') {
+        if (item.slot === 0) sub = '疊帽/50傷';
+        else if (item.slot === 1) sub = '擊退/300傷';
+        else if (item.slot === 2) sub = '禁移1s';
+        else if (item.slot === 3) sub = p.phoebeLaserTimer > 0 ? '按C取消!' : '10s激光';
       } else if (p.form === 2 && item.slot === 0) {
         if (p.shogiS1Promoted) { label = item.promotedName; sub = '已升變'; isPromotedSlot = true; }
         else sub = `累計 ${p.shogiS1Count}/5`;
@@ -3902,7 +4182,7 @@ const HUD = {
     if (p.speedBuffTimer > 0) buffs += `<span class="buff-pill" style="color:#00e5ff">⚡ 超載加速×1.8 (${p.speedBuffTimer.toFixed(1)}s)</span>`;
     if (p.castLockTimer > 0) buffs += `<span class="buff-pill" style="color:#ffd54f">♛ 皇后支援施法中</span>`;
     document.getElementById('hud-buffs').innerHTML = buffs;
-    if (p.charId === 'yakiniku' || p.charId === 'pasta' || p.charId === 'hypnos') this.updatePassiveBar();
+    if (p.charId === 'yakiniku' || p.charId === 'pasta' || p.charId === 'hypnos' || p.charId === 'phoebe') this.updatePassiveBar();
 
     const lowHp = p.alive && p.hp < 300;
     document.getElementById('low-hp-vignette').classList.toggle('active', lowHp);
@@ -4795,7 +5075,40 @@ const Game = {
     World.clearTransient();
   },
 
-  finishTeamMatch(winnerTeam, reasonText = '') {
+  showResultButtons() {
+    const rematchBtn = document.getElementById('btn-rematch');
+    const inviteBtn = document.getElementById('btn-rematch-invite');
+    const panel = document.getElementById('rematch-panel');
+    if (rematchBtn) rematchBtn.style.display = (!this.isOnline || MultiplayerManager.isHost) ? 'inline-flex' : 'none';
+    if (inviteBtn) inviteBtn.style.display = this.isOnline ? 'inline-flex' : 'none';
+    if (panel && !this.isOnline) { panel.style.display = 'none'; panel.innerHTML = ''; }
+  },
+
+  applyRemoteMatchResult(res) {
+    if (!res || !this.running) return;
+    if (res.kind === 'team') {
+      if (res.teamScores) this.teamScores = { ...res.teamScores };
+      this.finishTeamMatch(res.winnerTeam || 'draw', res.reasonText || '', true);
+    } else if (res.kind === 'capture') {
+      const winUnit = this.units.find(u => u.id === res.winnerId) || { id: res.winnerId, name: res.winnerName || '獲勝者', score: res.winnerScore || 0, isPlayer: res.winnerId === MultiplayerManager.playerId };
+      if (typeof res.winnerScore === 'number') winUnit.score = res.winnerScore;
+      this.finishCaptureMatch(winUnit, true);
+    } else if (res.kind === 'normal') {
+      this.running = false;
+      BGM.stop();
+      HUD.setRosterVisible(false);
+      const title = document.getElementById('result-title');
+      const desc = document.getElementById('result-desc');
+      const isWin = this.player && res.winnerId === this.player.id;
+      title.textContent = isWin ? '🎉 勝利！' : '💀 對戰結束';
+      title.style.color = isWin ? '#22ff88' : '#ff5252';
+      desc.textContent = isWin ? '你成功擊敗了所有對手！' : `獲勝者：${res.winnerName || '對手'}`;
+      this.showResultButtons();
+      document.getElementById('result-modal').classList.add('active');
+    }
+  },
+
+  finishTeamMatch(winnerTeam, reasonText = '', fromRemote = false) {
     if (!this.running) return;
     this.running = false;
     BGM.stop();
@@ -4804,7 +5117,6 @@ const Game = {
     document.getElementById('round-banner')?.classList.remove('show');
     const title = document.getElementById('result-title');
     const desc = document.getElementById('result-desc');
-    const rematchBtn = document.getElementById('btn-rematch');
 
     const myTeam = this.player ? this.player.team : 'blue';
     if (winnerTeam === 'draw') {
@@ -4818,11 +5130,14 @@ const Game = {
       const winLabel = winnerTeam === 'blue' ? '🔵 藍方' : '🔴 紅方';
       desc.textContent = `${winLabel}獲勝！${reasonText}（最終比分 🔵 ${this.teamScores.blue} : ${this.teamScores.red} 🔴）`;
     }
-    rematchBtn.style.display = (!this.isOnline || MultiplayerManager.isHost) ? 'inline-flex' : 'none';
+    this.showResultButtons();
     document.getElementById('result-modal').classList.add('active');
+    if (this.isOnline && !fromRemote) {
+      MultiplayerManager.broadcastMatchEnd({ kind: 'team', winnerTeam, reasonText, teamScores: { ...this.teamScores } });
+    }
   },
 
-  finishCaptureMatch(winner) {
+  finishCaptureMatch(winner, fromRemote = false) {
     if (!this.running) return;
     this.running = false;
     BGM.stop();
@@ -4830,14 +5145,16 @@ const Game = {
     HUD.setRosterVisible(false);
     const title = document.getElementById('result-title');
     const desc = document.getElementById('result-desc');
-    const rematchBtn = document.getElementById('btn-rematch');
 
     const isWin = winner && winner.isPlayer;
     title.textContent = isWin ? '🏆 占點勝利！' : '💀 對戰結束';
     title.style.color = isWin ? '#22ff88' : '#ff5252';
     desc.textContent = `獲勝者：${winner ? winner.name : '無'}（${winner ? winner.score.toFixed(1) : '0.0'} 分）`;
-    rematchBtn.style.display = (!this.isOnline || MultiplayerManager.isHost) ? 'inline-flex' : 'none';
+    this.showResultButtons();
     document.getElementById('result-modal').classList.add('active');
+    if (this.isOnline && !fromRemote && winner) {
+      MultiplayerManager.broadcastMatchEnd({ kind: 'capture', winnerId: winner.id, winnerName: winner.name, winnerScore: Number((winner.score || 0).toFixed(1)) });
+    }
   },
 
   checkMatchEnd() {
@@ -4873,8 +5190,8 @@ const Game = {
       HUD.setRosterVisible(false);
       const title = document.getElementById('result-title');
       const desc = document.getElementById('result-desc');
-      const rematchBtn = document.getElementById('btn-rematch');
 
+      const survivor = this.units.find(u => u.alive);
       if (pAlive) {
         title.textContent = '🎉 勝利！';
         title.style.color = '#22ff88';
@@ -4884,8 +5201,11 @@ const Game = {
         title.style.color = '#ff5252';
         desc.textContent = '血量歸零，再來一局吧！';
       }
-      rematchBtn.style.display = (!this.isOnline || MultiplayerManager.isHost) ? 'inline-flex' : 'none';
+      this.showResultButtons();
       document.getElementById('result-modal').classList.add('active');
+      if (this.isOnline && survivor) {
+        MultiplayerManager.broadcastMatchEnd({ kind: 'normal', winnerId: survivor.id, winnerName: survivor.name });
+      }
     }
   },
 
@@ -4958,8 +5278,8 @@ const Game = {
     const p = this.player;
     if (!p) return;
     if (p.alive) {
-      // 魔法貓貓附身、賽馬娘不可停衝刺、催眠昏睡或諾登懷抱期間，跳過常規自由移動
-      if (!p.isCatAttached && p.stunTimer <= 0 && p.hypnosSleepTimer <= 0 && p.nuodengTimer <= 0 && p.castLockTimer <= 0 && p.dashTimer <= 0 && p.umaSprintTimer <= 0) {
+      // 魔法貓貓附身、賽馬娘衝刺、催眠昏睡、諾登守護、菲比封鎖或激光期間，跳過常規自由移動與轉向
+      if (!p.isCatAttached && p.stunTimer <= 0 && p.hypnosSleepTimer <= 0 && p.nuodengTimer <= 0 && p.phoebeLockTimer <= 0 && p.phoebeLaserTimer <= 0 && p.castLockTimer <= 0 && p.dashTimer <= 0 && p.umaSprintTimer <= 0) {
         const move = Input.getMoveVector();
         if (move.lengthSq() > 0.01) {
           if (p.isSleeping) p.wakeUp('起身');
@@ -4977,7 +5297,7 @@ const Game = {
 
   updateAI(dt, ai) {
     if (!ai.alive || ai.isCatAttached) return;
-    if (ai.stunTimer > 0 || ai.hypnosSleepTimer > 0 || ai.nuodengTimer > 0 || ai.castLockTimer > 0 || ai.dashTimer > 0 || ai.umaSprintTimer > 0) return;
+    if (ai.stunTimer > 0 || ai.hypnosSleepTimer > 0 || ai.nuodengTimer > 0 || ai.phoebeLockTimer > 0 || ai.phoebeLaserTimer > 0 || ai.castLockTimer > 0 || ai.dashTimer > 0 || ai.umaSprintTimer > 0) return;
 
     // 防禦性兜底：若非睡覺魂選持有者卻處於睡眠狀態，立即喚醒
     if (ai.isSleeping && !ai.hasSleepSkill) ai.wakeUp();
@@ -5186,6 +5506,11 @@ const Game = {
             else if (ai.charges[0][1] > 0 && ai.hp > 520 && enemyDist < 18) Skills.cast(ai, 1);
             else if (ai.switchCharges > 0 && enemyDist < 24) Skills.cast(ai, 3);
           }
+        } else if (ai.charId === 'phoebe') {
+          if (ai.charges[0][2] > 0 && enemyDist < 19) Skills.cast(ai, 2);
+          else if (ai.switchCharges > 0 && enemyDist < 22 && ((enemy && (enemy.phoebeHats || 0) >= 3) || enemyDist < 14)) Skills.cast(ai, 3);
+          else if (ai.charges[0][1] > 0 && enemyDist < 18) Skills.cast(ai, 1);
+          else if (ai.charges[0][0] > 0 && enemyDist < 24) Skills.cast(ai, 0);
         } else if (ai.form === 0) {
           if (ai.charges[0][0] > 0 && enemyDist < 18) Skills.cast(ai, 0);
           else if (ai.charges[0][1] > 0 && enemyDist < 14) Skills.cast(ai, 1);

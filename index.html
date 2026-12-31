@@ -232,6 +232,7 @@
               <button class="cyber-btn secondary" style="padding:5px 10px; font-size:12px;" onclick="MultiplayerManager.addBot('yakiniku')">🥩 +燒肉</button>
               <button class="cyber-btn secondary" style="padding:5px 10px; font-size:12px;" onclick="MultiplayerManager.addBot('pasta')">🍝 +意粉</button>
               <button class="cyber-btn secondary" style="padding:5px 10px; font-size:12px;" onclick="MultiplayerManager.addBot('hypnos')">🪽 +修普諾斯</button>
+              <button class="cyber-btn secondary" style="padding:5px 10px; font-size:12px;" onclick="MultiplayerManager.addBot('phoebe')">🎩 +菲比啾比</button>
               <button class="cyber-btn secondary" style="padding:5px 10px; font-size:12px;" onclick="MultiplayerManager.removeLastBot()">➖ 移除</button>
             </div>
           </div>
@@ -461,8 +462,10 @@
     <div class="modal-box">
       <div class="modal-title" id="result-title">勝利！</div>
       <div class="modal-desc" id="result-desc" style="text-align:center;">你擊敗了所有對手。</div>
+      <div id="rematch-panel" class="rematch-panel" style="display:none;"></div>
       <div class="modal-actions">
         <button class="cyber-btn primary" id="btn-rematch" onclick="Game.restartMatch()">再來一局</button>
+        <button class="cyber-btn primary" id="btn-rematch-invite" style="display:none;" onclick="MultiplayerManager.requestRematch()">📨 發送再來一局請求</button>
         <button class="cyber-btn secondary" onclick="Game.exitToLobby()">返回大廳</button>
       </div>
     </div>

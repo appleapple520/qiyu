@@ -166,7 +166,7 @@ const MultiplayerManager = {
       }
       const idx = bots.length + 1;
       const botId = 'bot_' + Date.now().toString(36).slice(-4) + '_' + idx;
-      const labelMap = { chariot: '車', rat: '老鼠', yakiniku: '燒肉', pasta: '意粉', hypnos: '修普諾斯' };
+      const labelMap = { chariot: '車', rat: '老鼠', yakiniku: '燒肉', pasta: '意粉', hypnos: '修普諾斯', phoebe: '菲比啾比' };
       const label = labelMap[charId] || '車';
       await this.roomRef.child(`bots/${botId}`).set({
         id: botId,
@@ -278,7 +278,7 @@ const MultiplayerManager = {
       if (botTeamW) botTeamW.style.display = (isTeamMode && this.isHost) ? 'flex' : 'none';
 
       document.getElementById('wait-player-list').innerHTML = allMembers.map(p => {
-        const chTagMap = { chariot: '♟️車', rat: '🐭老鼠', yakiniku: '🥩燒肉', pasta: '🍝意粉' };
+        const chTagMap = { chariot: '♟️車', rat: '🐭老鼠', yakiniku: '🥩燒肉', pasta: '🍝意粉', hypnos: '🪽修普諾斯', phoebe: '🎩菲比啾比' };
         const chTag = chTagMap[p.charId] || '♟️車';
         const teamTag = isTeamMode
           ? (p.team === 'red' ? '<span class="team-badge-red">紅方</span>' : '<span class="team-badge-blue">藍方</span>')
@@ -309,12 +309,20 @@ const MultiplayerManager = {
         document.getElementById('wait-status-tip').textContent = '已加入房間，等待房主按下「開始對戰」...';
       }
 
-      if (data.status === 'playing' && (!Game.running || Game.onlineRound !== data.round)) {
+      if (data.status === 'playing' && Game.onlineRound !== (data.round || 1)) {
         Game.startOnlineMatch(data.mode, allMembers, data.round || 1, data.gameModeId || 'normal', {
           teamSubMode: data.teamSubMode || 'score',
           blueCount: data.blueCount || 2,
           redCount: data.redCount || 2
         });
+      }
+
+      if (data.status === 'ended' && data.matchResult && data.matchResult.round === Game.onlineRound && Game.running) {
+        Game.applyRemoteMatchResult(data.matchResult);
+      }
+
+      if (data.status === 'ended' || data.rematch) {
+        this.renderRematchPanel(data);
       }
 
       if (Game.running && Game.isOnline) {
@@ -338,10 +346,94 @@ const MultiplayerManager = {
     const data = snap.val();
     if (!data) return;
     await this.eventsRef.remove();
-    await this.roomRef.update({
+    const resetPatch = {
       status: 'playing',
-      round: (data.round || 0) + 1
+      round: (data.round || 0) + 1,
+      matchResult: null,
+      rematch: null
+    };
+    for (const pid of Object.keys(data.players || {})) {
+      resetPatch[`players/${pid}/score`] = 0;
+      resetPatch[`players/${pid}/hp`] = 1000;
+      resetPatch[`players/${pid}/alive`] = true;
+      resetPatch[`players/${pid}/phoebeHats`] = 0;
+    }
+    for (const bid of Object.keys(data.bots || {})) {
+      resetPatch[`bots/${bid}/score`] = 0;
+      resetPatch[`bots/${bid}/hp`] = 1000;
+      resetPatch[`bots/${bid}/alive`] = true;
+      resetPatch[`bots/${bid}/phoebeHats`] = 0;
+    }
+    await this.roomRef.update(resetPatch);
+  },
+
+  broadcastMatchEnd(resultPayload) {
+    if (!Game.isOnline || !this.roomRef) return;
+    this.roomRef.update({
+      status: 'ended',
+      matchResult: { ...resultPayload, round: Game.onlineRound, ts: Date.now() }
+    }).catch(() => {});
+  },
+
+  async requestRematch() {
+    if (!Game.isOnline || !this.roomRef) return;
+    const myName = (Game.player && Game.player.name) || '玩家';
+    const curVotes = {};
+    curVotes[this.playerId] = 'yes';
+    await this.roomRef.child('rematch').set({
+      round: Game.onlineRound,
+      fromId: this.playerId,
+      fromName: myName,
+      ts: Date.now(),
+      votes: curVotes
     });
+    UI.toast('📨 已向房間內所有玩家發送再來一局請求！');
+  },
+
+  async respondRematch(choice) {
+    if (!Game.isOnline || !this.roomRef) return;
+    await this.roomRef.child(`rematch/votes/${this.playerId}`).set(choice);
+    UI.toast(choice === 'yes' ? '✔ 已同意再來一局！等待其他玩家...' : '✖ 已婉拒再來一局請求');
+  },
+
+  renderRematchPanel(data) {
+    const panel = document.getElementById('rematch-panel');
+    if (!panel) return;
+    const rm = data && data.rematch;
+    if (!rm || rm.round !== Game.onlineRound) {
+      panel.style.display = 'none';
+      panel.innerHTML = '';
+      return;
+    }
+    const players = Object.values(data.players || {});
+    const votes = rm.votes || {};
+    const myVote = votes[this.playerId];
+    const allYes = players.length > 0 && players.every(p => votes[p.id] === 'yes');
+    if (allYes && this.isHost && !Game.running && data.status === 'ended') {
+      if (!this._rematchAutoStarting) {
+        this._rematchAutoStarting = true;
+        setTimeout(() => {
+          this._rematchAutoStarting = false;
+          if (this.currentRoomData && this.currentRoomData.status === 'ended') this.hostStartMatch();
+        }, 450);
+      }
+    }
+    if (rm.fromId !== this.playerId && this._lastRematchToastTs !== rm.ts) {
+      this._lastRematchToastTs = rm.ts;
+      Sound.play('promote');
+      UI.toast(`📨 ${rm.fromName} 邀請大家再來一局！`);
+    }
+    const pills = players.map(p => {
+      const v = votes[p.id];
+      const cls = v === 'yes' ? 'yes' : (v === 'no' ? 'no' : '');
+      const txt = v === 'yes' ? '✔ 同意' : (v === 'no' ? '✖ 婉拒' : '⏳ 等待中');
+      return `<span class="rematch-vote-pill ${cls}">${p.name}：${txt}</span>`;
+    }).join('');
+    const actionHtml = !myVote
+      ? `<div class="rematch-actions"><button class="cyber-btn primary" style="padding:6px 14px; font-size:12px;" onclick="MultiplayerManager.respondRematch('yes')">✔ 接受再來一局</button><button class="cyber-btn secondary" style="padding:6px 14px; font-size:12px;" onclick="MultiplayerManager.respondRematch('no')">✖ 婉拒</button></div>`
+      : (this.isHost && !allYes ? `<div class="rematch-actions"><button class="cyber-btn primary" style="padding:6px 14px; font-size:12px;" onclick="MultiplayerManager.hostStartMatch()">🚀 房主立即開始</button></div>` : '');
+    panel.style.display = 'block';
+    panel.innerHTML = `<div class="rematch-title">📨 ${rm.fromName} 發起了「再來一局」請求${allYes ? '（全員同意，即將開局！）' : ''}</div><div class="rematch-votes">${pills}</div>${actionHtml}`;
   },
 
   pushLocalState(force = false) {
@@ -381,6 +473,9 @@ const MultiplayerManager = {
       hypnosSleepUntil: p.hypnosSleepTimer > 0 ? now + Math.round(p.hypnosSleepTimer * 1000) : 0,
       allNighterUntil: p.allNighterTimer > 0 ? now + Math.round(p.allNighterTimer * 1000) : 0,
       antiAddictionUntil: p.antiAddictionTimer > 0 ? now + Math.round(p.antiAddictionTimer * 1000) : 0,
+      phoebeHats: p.phoebeHats || 0,
+      phoebeLockUntil: p.phoebeLockTimer > 0 ? now + Math.round(p.phoebeLockTimer * 1000) : 0,
+      phoebeLaserUntil: p.phoebeLaserTimer > 0 ? now + Math.round(p.phoebeLaserTimer * 1000) : 0,
       blindUntil: p.blindTimer > 0 ? now + Math.round(p.blindTimer * 1000) : 0,
       shieldUntil: p.shieldTimer > 0 ? now + Math.round(p.shieldTimer * 1000) : 0,
       stunUntil: p.stunTimer > 0 ? now + Math.round(p.stunTimer * 1000) : 0,
@@ -413,6 +508,9 @@ const MultiplayerManager = {
           hypnosSleepUntil: u.hypnosSleepTimer > 0 ? now + Math.round(u.hypnosSleepTimer * 1000) : 0,
           allNighterUntil: u.allNighterTimer > 0 ? now + Math.round(u.allNighterTimer * 1000) : 0,
           antiAddictionUntil: u.antiAddictionTimer > 0 ? now + Math.round(u.antiAddictionTimer * 1000) : 0,
+          phoebeHats: u.phoebeHats || 0,
+          phoebeLockUntil: u.phoebeLockTimer > 0 ? now + Math.round(u.phoebeLockTimer * 1000) : 0,
+          phoebeLaserUntil: u.phoebeLaserTimer > 0 ? now + Math.round(u.phoebeLaserTimer * 1000) : 0,
           blindUntil: u.blindTimer > 0 ? now + Math.round(u.blindTimer * 1000) : 0,
           shieldUntil: u.shieldTimer > 0 ? now + Math.round(u.shieldTimer * 1000) : 0,
           stunUntil: u.stunTimer > 0 ? now + Math.round(u.stunTimer * 1000) : 0,
@@ -486,7 +584,15 @@ const MultiplayerManager = {
       u.hypnosSleepTimer = Math.max(0, ((st.hypnosSleepUntil || 0) - now) / 1000);
       u.allNighterTimer = Math.max(0, ((st.allNighterUntil || 0) - now) / 1000);
       u.antiAddictionTimer = Math.max(0, ((st.antiAddictionUntil || 0) - now) / 1000);
+      if ((st.phoebeHats || 0) !== (u.phoebeHats || 0)) u.setPhoebeHats(st.phoebeHats || 0);
+      u.phoebeLockTimer = Math.max(0, ((st.phoebeLockUntil || 0) - now) / 1000);
+      const syncLaser = Math.max(0, ((st.phoebeLaserUntil || 0) - now) / 1000);
+      if (syncLaser > 0) u.phoebeLaserTimer = Math.max(u.phoebeLaserTimer || 0, syncLaser);
+      else if (!st.phoebeLaserUntil) u.phoebeLaserTimer = 0;
       u.blindTimer = Math.max(0, ((st.blindUntil || 0) - now) / 1000);
+      if (Game.modeConfig && Game.modeConfig.hasCapture && !Game.isTeamScoreMode() && u.score >= (Game.modeConfig.winScore || 100)) {
+        Game.finishCaptureMatch(u);
+      }
       u.shieldTimer = Math.max(0, ((st.shieldUntil || 0) - now) / 1000);
       u.stunTimer = Math.max(0, ((st.stunUntil || 0) - now) / 1000);
       u.slow10Timer = Math.max(0, ((st.slow10Until || 0) - now) / 1000);
@@ -587,6 +693,30 @@ const MultiplayerManager = {
     } else if (ev.kind === 'vfx_soul_arrow' && sender) {
       Sound.play('shot');
       Skills.spawnSoulArrowProj(sender, ev.x, ev.z, new THREE.Vector3(ev.dx, 0, ev.dz), true);
+    } else if (ev.kind === 'vfx_phoebe_hat' && sender) {
+      Sound.play('shot');
+      Skills.spawnPhoebeHatProj(sender, ev.x, ev.z, new THREE.Vector3(ev.dx, 0, ev.dz), true);
+    } else if (ev.kind === 'vfx_phoebe_coil' && sender) {
+      Sound.play('dash');
+      Skills.spawnPhoebeCoilProj(sender, ev.x, ev.z, new THREE.Vector3(ev.dx, 0, ev.dz), true);
+    } else if (ev.kind === 'phoebe_lock' && ev.targetId === this.playerId) {
+      me.applyPhoebeLock(ev.dur || 1.0, sender);
+      this.pushLocalState(true);
+    } else if (ev.kind === 'phoebe_hat_add' && ev.targetId === this.playerId) {
+      me.addPhoebeHat(ev.count || 1);
+      this.pushLocalState(true);
+    } else if (ev.kind === 'phoebe_hat_clear' && ev.targetId === this.playerId) {
+      me.clearPhoebeHats();
+      this.pushLocalState(true);
+    } else if (ev.kind === 'phoebe_knockback' && ev.targetId === this.playerId) {
+      if (!me.isCatAttached && !me.isImmuneToControlAndSlow()) {
+        me.root.position.x += (ev.kx || 0);
+        me.root.position.z += (ev.kz || 0);
+        const dist = Math.hypot(me.root.position.x, me.root.position.z);
+        const maxR = Game.arenaRadius - 1.3;
+        if (dist > maxR) { me.root.position.x = (me.root.position.x / dist) * maxR; me.root.position.z = (me.root.position.z / dist) * maxR; }
+        this.pushLocalState(true);
+      }
     } else if (ev.kind === 'swap') {
       if (ev.targetId === this.playerId && !me.isCatAttached) {
         me.root.position.set(ev.newX, 0, ev.newZ);
